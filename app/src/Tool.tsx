@@ -11,6 +11,7 @@ import { MethodView } from './ui/MethodView';
 import { JourneyView } from './ui/JourneyView';
 import { MapView } from './ui/MapView';
 import { Chip, Tab } from './ui/primitives';
+import { CleanupView } from './ui/CleanupView';
 import { DataMeta } from './ui/DataMeta';
 import { StoryLead, StoryNext } from './ui/StoryLead';
 import { ShareView } from './ui/ShareView';
@@ -122,6 +123,16 @@ export default function Tool({ onClose }: { onClose: () => void }) {
   }, [view, range, aggregates, genres]);
   const months = React.useMemo(() => buildMonths(aggregates), [aggregates]);
 
+  const cleaning = useAppStore((s) => s.cleaning);
+  const showPlays = source !== null && aggregates.length > 0 && !cleaning;
+  React.useEffect(() => {
+    if (!cleaning) return;
+    return () => {
+      // Closing removes the button that had focus: go back to where the page was opened. Focus on the menu stays.
+      if (document.activeElement === document.body) document.getElementById('tj-leaveout-open')?.focus();
+    };
+  }, [cleaning]);
+
   return (
     <div className="tj">
       <div className="tj-chrome">
@@ -132,7 +143,7 @@ export default function Tool({ onClose }: { onClose: () => void }) {
               <Tab
                 key={sec.id}
                 on={section.id === sec.id}
-                onClick={() => section.id !== sec.id && setView(sec.views[0][0])}
+                onClick={() => (cleaning || section.id !== sec.id) && setView(sec.views[0][0])}
               >
                 {sec.label}
               </Tab>
@@ -180,7 +191,9 @@ export default function Tool({ onClose }: { onClose: () => void }) {
 
           {!loading && !error && !STATIC_VIEWS.has(view) && source === null && <Onboarding />}
 
-          {!loading && !error && !STATIC_VIEWS.has(view) && source !== null && aggregates.length > 0 && (
+          {!loading && !error && cleaning && <CleanupView />}
+
+          {!loading && !error && !STATIC_VIEWS.has(view) && showPlays && (
             <>
               <DataMeta />
               {sectionChips}

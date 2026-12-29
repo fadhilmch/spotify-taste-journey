@@ -96,6 +96,20 @@ describe('matchArtists', () => {
     expect(second.A.groups).toEqual(['Rock']);
     expect(fetcher).toHaveBeenCalledTimes(2); // both served from cache
   });
+  it('does not cache an artist as a miss when stopped before the lookup', async () => {
+    const set = vi.fn(async () => undefined);
+    const stop = new AbortController();
+    const fetcher = mockFetch({ artists: [] });
+    await matchArtists(['A', 'B'], {
+      cache: { get: async () => undefined, set },
+      fetcher,
+      rateMs: 60_000,
+      signal: stop.signal,
+      sleepFn: async () => stop.abort(),
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+  });
   it('retries on 503 then succeeds', async () => {
     const store = new Map<string, unknown>();
     const cache = {

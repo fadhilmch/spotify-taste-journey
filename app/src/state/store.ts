@@ -4,6 +4,8 @@ import { buildDemoAggregates, buildDemoEvents, DEMO_GENRES } from '../data/demoD
 import { matchArtists, normalizeArtistName } from '../data/genreService';
 import { readCollectionFile, type CollectionStats } from '../data/collection';
 import type { ParseSummary } from '../data/types';
+import { keptPlays, type LeaveOut } from '../data/cleanup';
+import { foldEvents } from '../data/parseExport';
 import { extractZipJson, isZipName, type FileReport, type PickedFile } from '../data/importFiles';
 import { uniqueArtists } from '../data/stats';
 import type { ArtistGenre, ArtistOrigin, PlayAggregate, PlayEvent, View } from '../data/types';
@@ -24,6 +26,12 @@ interface AppState {
   parseInfo: Omit<ParseSummary, 'aggregates' | 'events'> | null;
   /** Per picked file: recognized as listening history or skipped, and why. */
   fileReports: FileReport[] | null;
+  /** Your export as read, kept so plays left out can come back without reading the files again. */
+  fullImport: ParseSummary | null;
+  /** What the listener chose to leave out. Everything below is counted from the plays that stay. */
+  leaveOut: LeaveOut;
+  /** The page for choosing what to leave out is open. */
+  cleaning: boolean;
   aggregates: PlayAggregate[];
   events: PlayEvent[];
   genres: Record<string, ArtistGenre>;
@@ -48,6 +56,9 @@ interface AppState {
   loadFile: (file: File) => Promise<void>;
   loadFiles: (files: File[]) => Promise<void>;
   loadProgress: { done: number; total: number } | null;
+  setCleaning: (open: boolean) => void;
+  /** Recounts everything without the chosen plays. An empty choice restores them all. */
+  applyLeaveOut: (out: LeaveOut) => void;
   startMatching: () => Promise<void>;
   loadCollection: (file: File) => Promise<void>;
   setView: (v: View) => void;
@@ -67,6 +78,10 @@ interface AppState {
   clearError: () => void;
   reset: () => void;
 }
+
+/** How many plays of the loaded export the listener left out. */
+export const leftOutPlays = (s: AppState) =>
+  s.fullImport && s.parseInfo ? s.fullImport.eventCount - s.parseInfo.eventCount : 0;
 
 let matchAbort: AbortController | null = null;
 
@@ -91,6 +106,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   fileName: null,
   parseInfo: null,
   fileReports: null,
+  fullImport: null,
+  leaveOut: new Set(),
+  cleaning: false,
   aggregates: [],
   events: [],
   genres: {},
@@ -122,6 +140,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       fileName: null,
       parseInfo: null,
       fileReports: null,
+      fullImport: null,
+      leaveOut: new Set(),
+      cleaning: false,
       aggregates,
       events: buildDemoEvents(),
       genres: { ...DEMO_GENRES },
@@ -198,6 +219,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         fileName: files.length === 1 ? files[0].name : `${files.length} files`,
         parseInfo,
         fileReports: reports,
+        fullImport: summary,
+        leaveOut: new Set(),
+        cleaning: false,
         aggregates,
         events,
         genres: {},
@@ -218,6 +242,40 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (err) {
       set({ loading: false, loadProgress: null, error: friendlyImportError(err) });
     }
+  },
+
+  setCleaning: (cleaning) => set({ cleaning }),
+
+  applyLeaveOut: (leaveOut) => {
+    const { fullImport, parseInfo, aggregates: before, matchState, ...s } = get();
+    if (!fullImport || !parseInfo) return;
+    const events = keptPlays(fullImport.events, leaveOut);
+    if (events.length === 0) return;
+    const { aggregates, ...counts } = foldEvents(events);
+    const artists = new Set(aggregates.map((a) => a.artist));
+    const still = (name: string | null) => (name !== null && artists.has(name) ? name : null);
+    const inSpan =
+      s.month !== null && s.month >= counts.firstTs!.slice(0, 7) && s.month <= counts.lastTs!.slice(0, 7);
+    // The lookup works through a list of names, so a running one starts over with the new list. A finished
+    // one goes on only when artists came back. Names already looked up are read from the cache.
+    const known = new Set(before.map((a) => a.artist));
+    const lookUp =
+      matchState === 'matching' || (matchState === 'done' && [...artists].some((a) => !known.has(a)));
+    if (lookUp) matchAbort?.abort();
+    set({
+      leaveOut,
+      cleaning: false,
+      events,
+      aggregates,
+      parseInfo: { ...parseInfo, ...counts },
+      month: inSpan ? s.month : null,
+      libraryArtist: still(s.libraryArtist),
+      artistChapter: still(s.artistChapter),
+      shareFocus: still(s.shareFocus),
+      storyFocus: still(s.storyFocus),
+      matchState: lookUp ? 'idle' : matchState,
+    });
+    if (lookUp) void get().startMatching();
   },
 
   startMatching: async () => {
@@ -253,8 +311,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   loadCollection: async (file) => {
     try {
       const { origins, stats } = await readCollectionFile(file);
-      // Keep only artists that are in the loaded history: nothing else is kept in memory.
-      const mine = new Set(get().aggregates.map((a) => normalizeArtistName(a.artist)));
+      // Keep only artists that are in the loaded history, left out or not: nothing else is kept in memory.
+      const { fullImport, aggregates } = get();
+      const mine = new Set((fullImport?.aggregates ?? aggregates).map((a) => normalizeArtistName(a.artist)));
       const kept: Record<string, ArtistOrigin> = {};
       for (const [k, v] of Object.entries(origins)) if (mine.has(k)) kept[k] = v;
       set({ origins: kept, collectionStats: stats, collectionError: null });
@@ -265,7 +324,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setView: (view) => set({ view }),
+  setView: (view) => set({ view, cleaning: false }),
   setLibraryArtist: (libraryArtist) => set({ libraryArtist }),
   setArtistChapter: (artistChapter) => set({ artistChapter }),
   setShareFocus: (shareFocus) => set({ shareFocus }),
@@ -283,6 +342,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       fileName: null,
       parseInfo: null,
       fileReports: null,
+      fullImport: null,
+      leaveOut: new Set(),
+      cleaning: false,
       aggregates: [],
       events: [],
       genres: {},
