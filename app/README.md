@@ -1,62 +1,58 @@
 # Taste Journey (app/)
 
-A private, browser-only listening-history explorer in a Spotify-inspired visual language.
-Two data sources, always clearly labeled:
+A static site with two screens:
 
-- **Demo data** - invented artists and plays that share the shape of a real export, so every
-  screen can be reviewed without touching personal data. Every demo screen carries a
-  `DEMO DATA` marker.
-- **Your export** - the `Streaming_History_Audio*.json` files from Spotify's account data
-  export (Privacy page -> Download your data). Files are read **locally in your browser**
-  and are never uploaded anywhere. There is no server and no tracking.
+- **The exhibition** (`/`, the default) - an authored story drawn from one listening history.
+  Code: `src/exhibit/`.
+- **The tool** (`/#tool`) - the same kind of reading for your own Spotify export, or for a demo.
+  Code: `src/Tool.tsx`, `src/ui/`, `src/data/`.
 
-## What it shows
+`src/App.tsx` picks the screen from the URL hash and loads only that one, so both can be linked and
+the browser's back button works.
 
-- **Story** - the first view: one scroll through your history in three acts after a prologue:
-  I Who you were, II How you listen, III Where it comes from. A sticky chart morphs from chapter
-  to chapter (who led each stretch, who came back, the quiet years) while the text scrolls past;
-  chapters include a river of your top artists over time and a country map of where they come from.
-  Every number is counted from your plays; partial first/last years are compared per month and
-  marked `*`. "Play story" scrolls through the chapters; motion is skipped when the system asks for
-  reduced motion. The country map needs artist countries: from the MusicBrainz lookup, a collection
-  file, or the demo.
-- **Explore** - five views:
-  - **Rediscover** - artists you used to play and have left behind.
-  - **Month by month** - minutes listened per month, selectable time ranges (last month / 6 months /
-    1 year / all time; ranges are whole calendar months), top artists per selected month, and
-    "artist eras": a ribbon across your history plus a list of eras lasting 2+ months.
-  - **Habits** - skip stats, listening-hour patterns, sessions and discoveries. Everything on
-    the view follows the time filter except discoveries: first-ever listens are counted
-    across your full history, whatever range is picked (the view says so where they
-    appear). Labels come only from your minutes - nothing is invented.
-  - **World** - where your artists come from, on a real world map rendered fully offline
-    from the bundled Natural Earth 110m dataset (public domain; no map tiles, no geocoding
-    service). One pin per origin COUNTRY, placed at the country's center: it marks where
-    artists are from, never where you listened. Pin size is your minutes in the current
-    range; the dashed route links your chapters in time order. Origins (ISO country from
-    MusicBrainz) come either from the same one-time opt-in as genre tags, or from a collection
-    file you made yourself with the collection script and load on the page (read on this
-    device only, country only, strict name match; see `docs/musicbrainz-collection.md`);
-    artists with no origin on record are listed explicitly instead of being guessed. Demo mode
-    uses built-in demo tags and stays offline.
-  - **Spectrum** - your genre mix as a stream over time (share of each month's minutes),
-    plus a browsable breakdown: open a group to see its artists and most-played tracks.
-    Groups are broad buckets derived from MusicBrainz community tags, matched per artist
-    name only - they are metadata, not measured sound, and not a physical axis. Artists
-    with no confident metadata match stay visibly **Uncategorized** - never guessed.
-- **Player bar** - the month picker at the bottom shows only on Month by month and Spectrum,
-  the two pages that read the selected month.
-- **Library** - **Artists** and **Tracks**: ranked lists with first-appearance dates from your
-  own history.
-- **About** - **Get your export** (how to request and import your Spotify data) and
-  **How this is counted** (every rule in one place: time, chapters, habits, origins and genres).
-- **Share** - a shareable PNG card drawn on your device. You pick which fields it shows;
-  your raw history never appears on it and nothing is posted for you.
+The tool has two data sources, always clearly labeled:
+
+- **Demo data** - invented artists and plays in the shape of a real export. Every demo page says so.
+- **Your export** - the ZIP, or the `Streaming_History_Audio*.json` files, from Spotify's account data
+  export (Privacy page, then Download your data). Files are read **locally in your browser** and are
+  never uploaded. There is no server and no tracking.
+
+## What the tool shows
+
+- **Story** - one scroll through the history in three acts: who you were, how you listen, where it
+  comes from. A sticky chart changes from chapter to chapter. Titles are built from the data (who took
+  over, who climbed from how much to how much, who was first heard that year) and never give a reason.
+  Partial first and last years are compared per month and marked `*`. "Play story" scrolls for you;
+  motion stops when the system asks for reduced motion.
+- **Explore** - three pages:
+  - **Month by month** - hours per month, a month picker with the top artists of that month, and
+    artist eras (who led each stretch).
+  - **Habits** - hours of the day as a year by hour heatmap, weekdays, discoveries, skips and sessions.
+    Always covers the full history.
+  - **Origins and genres** - a world map with one pin per origin country (where artists are from,
+    never where you listened), and the genre mix over time. Rendered offline from the bundled
+    Natural Earth 110m dataset. Origins and genres come from MusicBrainz after an explicit opt-in;
+    origins can also come from a collection file you made yourself
+    (see `docs/musicbrainz-collection.md`). Artists without a confident match stay **Uncategorized**
+    or are listed as having no origin on record.
+- **Library** - ranked artists and tracks, with one panel per artist.
+- **Share** - a PNG card drawn on your device. You pick what it shows; nothing is posted for you.
+- **About** - how to get your export, and every counting rule in one place.
+
+Durations are shown in hours everywhere, so a list never mixes units.
+
+### Time zones
+
+An export stores UTC and no time zone. Hours, weekdays and active days are read in one zone for all
+years: the browser's, unless the reader picks another. `src/data/zone.ts` does the conversion and the
+charts name the zone. Because the daily pattern can shift between years, hours are never averaged into
+one clock: each year is its own row, and a busiest hour is named only when the quiet hours hold still.
+Months and years are UTC calendar months, as the export stores them.
 
 ## Stack and why
 
 - **Vite + React 18 + TypeScript** - fast dev loop, typed data model end to end, self-contained
-  production bundle (~161 kB gzip JS, 443 kB raw, including the offline world-map dataset). The app is a static site: no backend, no build-time
+  production build, split by screen. The app is a static site: no backend, no build-time
   secrets.
 - **zustand** - one small store for source/filter state; no boilerplate.
 - **Web Worker** (`src/workers/parseWorker.ts`) - parsing multi-year exports can be tens of
@@ -75,8 +71,8 @@ Two data sources, always clearly labeled:
 
 ## Genre metadata: MusicBrainz (opt-in)
 
-Nothing is sent anywhere until you explicitly enable the lookup (a button in the Spectrum and World
-views, shown for exports only). When enabled, the only data that leaves the device is each
+Nothing is sent anywhere until you explicitly enable the lookup (a button on the Origins and genres
+page, shown for exports only). When enabled, the only data that leaves the device is each
 artist's _name_ as a search query (`GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=1`)
 
 - never plays, timestamps, track titles, or the file itself. Demo mode is fully offline and
@@ -116,36 +112,40 @@ Reusable controls are **shared primitives** in `src/ui/primitives.tsx`, styled w
 Tailwind utility classes. Views compose these instead of assembling class strings:
 
 - `Button` (`primary` default, `ghost` variant), `Chip` (filter toggle, `aria-pressed`),
-  `Tab` (side-nav tab, `aria-pressed`), `Kicker` (overline label), `Card` + `CardAside`
-  (titled panel; `aside` renders raw so it can hold text via `CardAside` or a control),
-  `Section` (titled group with hairline separator), `RankList` / `RankRow` (ranked
-  artist/track rows), `Checkbox`, `FileInput` (visually hidden file picker + trigger).
+  `Tab` (side-nav tab, `aria-pressed`), `Kicker` (small label), `Card` + `CardAside`
+  (titled block; `aside` renders raw so it can hold text via `CardAside` or a control),
+  `Section` (titled group under a rule), `Checkbox`, `FileInput` (visually hidden file picker + trigger).
 - Behavior is covered by `src/test/primitives.test.tsx`; extend those tests when a
   primitive changes.
 
 CSS is organized under `src/styles/`:
 
-- `tokens.css` - the `@theme` design tokens (single source of truth for color) plus a
-  scoped custom-property mirror on `.tj` for the remaining bespoke rules.
-- `base.css` - document base (dark scheme, root sizing).
-- `components.css` - bespoke, non-reusable CSS (app shell, charts, visualizations,
-  animations). New shared patterns belong in `primitives.tsx` as utilities, not here.
+- `tokens.css` - every color, for light and dark (`prefers-color-scheme`): `--paper`, `--ink`,
+  `--rule`, `--signal` (the one accent), `--cobalt`, and the categorical slots `--c1` to `--c8` with
+  `--other`. An `@theme inline` block exposes the base ones as Tailwind utilities.
+- `base.css` - document base.
+- `components.css` - the tool's bespoke CSS (shell, charts, animations). New shared patterns belong
+  in `primitives.tsx` as utilities, not here.
+- `exhibit.css` - the exhibition.
+
+Color for artists and genres comes from `src/ui/theme.ts`, which hands out the categorical slots in a
+fixed order; anything past them is gray. Color is never the only sign: bands, bars and lines are named.
 
 Conventions when editing styles:
 
-- Use theme-token utilities (`bg-panel`, `text-txt-2`, `accent-green`, ...) rather than
-  raw hex. Add a token to `@theme` first when a value is genuinely new.
+- Use theme-token utilities (`bg-ink`, `text-ink-2`, `accent-signal`, ...) rather than
+  raw hex. Add a token to `tokens.css` first, for both schemes, when a value is genuinely new.
 - Caller overrides on primitives go through the `className` prop; add a trailing `!`
   (Tailwind v4 important) when an override must beat a base utility in the same group.
-- `Card` plays the `tj-rise` entrance animation by default (matching the old
-  direct-child panel rule); pass `animated={false}` for nested panels that never had it.
+- `Card` plays the `tj-rise` entrance animation by default;
+  pass `animated={false}` to opt out.
 - Never glue a class token to a template interpolation (`py-[18px]${...}`): the
   Tailwind scanner splits on whitespace and silently drops such tokens.
   `src/test/generatedCss.test.ts` compiles the real entry CSS and scans the real
   sources to catch omissions, so extend its sentinel list when a primitive adds
   a load-bearing utility.
-- Breakpoints mirror the legacy CSS: tab collapse at 640px (`max-sm:`), rank-number
-  hiding at 400px (`max-[400px]:`).
+- Breakpoints: 860px (the story stacks its chart above the text) and 640px (`max-sm:`, the side
+  navigation becomes a top bar).
 
 ## Development
 

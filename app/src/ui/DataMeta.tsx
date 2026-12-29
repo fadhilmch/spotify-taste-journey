@@ -21,7 +21,7 @@ export function DataMeta() {
     'read in this tab, never uploaded',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   const notHistory = (fileReports ?? []).filter((r) => r.status === 'not-history');
   const unreadable = (fileReports ?? []).filter((r) => r.status === 'unreadable');
@@ -55,8 +55,9 @@ export function DataMeta() {
             {(parseInfo.crossPackageDuplicates ?? 0) > 0
               ? `, ${parseInfo.crossPackageDuplicates!.toLocaleString()} plays already in your extended history removed`
               : ''}
-            . Parsed in this browser tab and never uploaded. Only listening fields (time, track, artist,
-            milliseconds played) are read; anything else in the export is ignored.
+            . Parsed in this browser tab and never uploaded. Only listening fields are read: time, track,
+            artist, album, milliseconds played, how a play started and ended, skipped, shuffle, offline and
+            platform. Anything else in the export is ignored.
           </p>
           <p>
             <button type="button" className="tj-linkbtn" onClick={() => setView('method')}>
@@ -83,7 +84,7 @@ export function DataMeta() {
       </details>
       {parseInfo.firstTs && looksLikePartialHistory(parseInfo) && (
         <p className="tj-note">
-          This looks like Spotify&apos;s 1-year Account data export - request the Extended streaming history
+          This looks like Spotify&apos;s 1-year Account data export. Request the Extended streaming history
           package for your full history (see the guide).
         </p>
       )}

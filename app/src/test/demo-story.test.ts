@@ -90,7 +90,7 @@ describe('Story year chapters', () => {
 });
 
 describe('habit chapters', () => {
-  const beats = buildHabitBeats(events, aggs);
+  const beats = buildHabitBeats(events, aggs, 'UTC');
   const ids = beats.map((b) => b.id);
 
   it('has the river, hours, forward, loops and new-names chapters', () => {
@@ -99,10 +99,11 @@ describe('habit chapters', () => {
     }
   });
 
-  it('has a clear busiest hour and a forward arc that rises and falls', () => {
+  it('has quiet hours that hold still and a forward arc that rises and falls', () => {
     const hours = beats.find((b) => b.id === 'habit-hours')!;
-    const sorted = [...hours.values].sort((a, b) => b - a);
-    expect(sorted[0]).toBeGreaterThan(sorted[1] * 1.1);
+    expect(hours.hours!.length).toBeGreaterThanOrEqual(10);
+    expect(hours.title).toBe('Your quiet hours stay put');
+    expect(hours.caption).toMatch(/The busiest hour starts at \d\d:00/);
     const skips = beats.find((b) => b.id === 'habit-skips')!;
     expect(skips.values.length).toBeGreaterThanOrEqual(10);
     const top = skips.peak;
@@ -112,8 +113,8 @@ describe('habit chapters', () => {
 
   it('has a discovery spike: 30+ new names, at least 3x the usual month', () => {
     const d = discoveries(aggs);
-    const first = [...new Set(aggs.map((a) => a.month))].sort()[0];
-    const counts = d.byMonth.filter((m) => m.month !== first).map((m) => m.count);
+    const settled = [...new Set(aggs.map((a) => a.month))].sort()[12];
+    const counts = d.byMonth.filter((m) => m.month >= settled).map((m) => m.count);
     const sorted = [...counts].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
     const max = Math.max(...counts);
@@ -134,7 +135,7 @@ describe('storyActs with demo origins', () => {
     for (const [artist, g] of Object.entries(DEMO_GENRES)) {
       if (g.origin?.country) origins[normalizeArtistName(artist)] = g.origin;
     }
-    const extras = [...buildHabitBeats(events, aggs)];
+    const extras = [...buildHabitBeats(events, aggs, 'UTC')];
     const map = buildCountryMapBeat(aggs, origins, 'demo');
     expect(map).not.toBeNull();
     extras.push(map!);

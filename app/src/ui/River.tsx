@@ -1,14 +1,12 @@
 import React from 'react';
 import type { RiverData } from '../data/habits';
-import { LABEL_SIZE, placeLabels, type LabelWish } from './riverLabels';
+import { fitName, nameWidth, placeLabels } from './riverLabels';
+import { nameColors } from './theme';
+import { useSize } from './useSize';
 
-const W = 320;
-const H = 440;
-const T = 14;
-const B = 10;
-const HALF = 150;
-// Spread around the wheel so neighbouring bands are easy to tell apart; saturation stays modest on the dark panel.
-const HUES = [152, 205, 275, 335, 22, 48, 180, 235, 0, 90];
+const T = 12;
+const B = 12;
+const YEAR_W = 34;
 
 /** Smooth path along vertical points using midpoint quadratic curves. */
 function curve(pts: Array<[number, number]>, move = true): string {
@@ -23,88 +21,98 @@ function curve(pts: Array<[number, number]>, move = true): string {
 }
 
 /**
- * The top artists as a river, time running downward. Each band's width is that artist's minutes
- * in the month (smoothed over three months); the pale halo is every play. The colours only
- * tell the bands apart.
+ * The top artists as a river, time running downward. Each band's width is that artist's minutes in
+ * the month (smoothed). Every year's most played artist has a colour and a name, tied by a line to the
+ * band's widest point; the runners-up stay grey.
  */
 export function River({ data }: { data: RiverData }) {
+  const [ref, { w: W, h: H }] = useSize<HTMLDivElement>();
   const clip = `tj-river-clip-${React.useId().replace(/:/g, '')}`;
   const n = data.months.length;
-  const cx = W / 2 + 12;
   const y = (i: number) => T + (i / (n - 1)) * (H - T - B);
-  const stack = data.bands.map(() => new Array<number>(n).fill(0));
-  const lo: number[][] = data.bands.map(() => new Array<number>(n).fill(0));
-  for (let i = 0; i < n; i += 1) {
-    const sum = data.bands.reduce((s, b) => s + b.minutes[i], 0);
-    let run = -sum / 2;
-    data.bands.forEach((b, j) => {
-      lo[j][i] = run;
-      run += b.minutes[i];
-      stack[j][i] = run;
-    });
-  }
+
+  const nameMax = W < 460 ? 104 : 180;
+  // Names stand in one column on the right, so the river gets all the rest of the width.
+  const nameW = Math.min(nameMax, Math.max(0, ...data.leaders.map(nameWidth)));
+  const nameX = W - nameW;
+  const room = Math.max(0, nameX - 22 - YEAR_W);
+  const cx = YEAR_W + room / 2;
   const sums = data.months.map((_, i) => data.bands.reduce((t, b) => t + b.minutes[i], 0));
-  const k = (HALF * 1.5) / Math.max(...sums);
-  const px = (v: number) => cx + v * k;
-  const wishes: LabelWish[] = [];
-  data.bands.forEach((b, j) => {
-    if (!data.leaders.includes(b.artist)) return;
-    let at = 0;
-    b.minutes.forEach((v, i) => {
-      if (v > b.minutes[at]) at = i;
+  const k = room / Math.max(1, ...sums);
+
+  const edges = data.bands.map(() => ({ lo: [] as number[], hi: [] as number[] }));
+  data.months.forEach((_, i) => {
+    let run = cx - (sums[i] * k) / 2;
+    data.bands.forEach((b, j) => {
+      edges[j].lo.push(run);
+      run += b.minutes[i] * k;
+      edges[j].hi.push(run);
     });
-    wishes.push({ artist: b.artist, y: y(at), cx: (px(lo[j][at]) + px(stack[j][at])) / 2 });
   });
-  const labels = placeLabels(wishes, W, T + LABEL_SIZE, H - B);
-  const years: Array<{ label: string; i: number }> = [];
-  data.months.forEach((m, i) => {
-    if (m.endsWith('-01') || i === 0) years.push({ label: m.slice(0, 4), i });
-  });
+
+  const byTotal = data.bands.filter((b) => data.leaders.includes(b.artist)).sort((a, b) => b.total - a.total);
+  const colors = nameColors(byTotal.map((b) => b.artist));
+
+  // Tie each name to its band's widest month.
+  const labels = placeLabels(
+    data.bands.flatMap((b, j) => {
+      if (!colors.has(b.artist)) return [];
+      const at = b.minutes.indexOf(Math.max(...b.minutes));
+      return [{ artist: b.artist, y: y(at), px: (edges[j].lo[at] + edges[j].hi[at]) / 2, py: y(at) }];
+    }),
+    T + 6,
+    H - B - 2,
+  );
+
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="tj-river-svg"
-      role="img"
-      aria-label={`A river of your listening from ${data.months[0]} to ${data.months[n - 1]}. ${data.bands
-        .map((b) => b.artist)
-        .join(', ')} are the bands.`}
-    >
-      <defs>
-        <clipPath id={clip}>
-          <rect x="0" y="0" width={W} height={H} className="tj-river-reveal" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clip})`}>
-        {data.bands.map((b, j) => {
-          const left = b.minutes.map((_, i): [number, number] => [px(lo[j][i]), y(i)]);
-          const right = b.minutes.map((_, i): [number, number] => [px(stack[j][i]), y(i)]).reverse();
-          return (
-            <path
-              key={b.artist}
-              d={`${curve(left)}${curve(right, false)}Z`}
-              fill={`hsl(${HUES[j % HUES.length]} 52% ${42 + (j % 3) * 7}%)`}
-              opacity={0.92}
-            />
-          );
-        })}
-      </g>
-      {years.map((yr) => (
-        <text key={yr.label} x={4} y={y(yr.i) + 3} className="tj-nw-tick">
-          {yr.label}
-        </text>
-      ))}
-      {labels.map((l, i) => (
-        <text
-          key={l.artist}
-          x={l.x}
-          y={l.y + 4}
-          textAnchor="middle"
-          className="tj-river-name"
-          style={{ animationDelay: `${1.2 + (i / Math.max(1, labels.length)) * 0.8}s` }}
-        >
-          {l.text}
-        </text>
-      ))}
-    </svg>
+    <div ref={ref} className="tj-fill">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="tj-river-svg"
+        role="img"
+        aria-label={`A river of your listening from ${data.months[0]} to ${data.months[n - 1]}. ${data.bands
+          .map((b) => b.artist)
+          .join(', ')} are the bands.`}
+      >
+        <defs>
+          <clipPath id={clip}>
+            <rect x="0" y="0" width={W} height={H} className="tj-river-reveal" />
+          </clipPath>
+        </defs>
+        {data.months.map((m, i) =>
+          m.endsWith('-01') ? (
+            <g key={m}>
+              <line className="tj-grid-line" x1={YEAR_W} x2={nameX - 22} y1={y(i)} y2={y(i)} />
+              <text x={0} y={y(i) + 4} className="tj-axis">
+                {m.slice(0, 4)}
+              </text>
+            </g>
+          ) : null,
+        )}
+        <g clipPath={`url(#${clip})`}>
+          {data.bands.map((b, j) => {
+            const l = edges[j].lo.map((v, i): [number, number] => [v, y(i)]);
+            const r = edges[j].hi.map((v, i): [number, number] => [v, y(i)]).reverse();
+            return (
+              <path
+                key={b.artist}
+                className="tj-river-band"
+                d={`${curve(l)}${curve(r, false)}Z`}
+                style={{ fill: colors.get(b.artist) ?? 'var(--rule)' }}
+              />
+            );
+          })}
+        </g>
+        {labels.map((l) => (
+          <g key={l.artist} className="tj-river-name">
+            <path d={`M${nameX - 4} ${l.y} H${nameX - 16} L${l.px} ${l.py}`} />
+            <circle cx={l.px} cy={l.py} r={3} />
+            <text x={nameX} y={l.y + 4}>
+              {fitName(l.artist, nameMax)}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }

@@ -60,6 +60,8 @@ function fmtOne(n: number): string {
   return n < 10 ? n.toFixed(1) : fmt(n);
 }
 
+const fmtFrom = (h: number) => (h < 0.95 ? 'under an hour' : `${fmtOne(h)} h`);
+
 export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
   if (aggs.length === 0) return null;
   const monthKeys = [...new Set(aggs.map((a) => a.month))].sort();
@@ -106,6 +108,10 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
       }
     }
     return best;
+  };
+  const secondOf = (y: string): { artist: string; hours: number } | null => {
+    const second = [...(perYearArtist.get(y) ?? [])].sort((a, b) => b[1] - a[1])[1];
+    return second ? { artist: second[0], hours: second[1] / HOUR } : null;
   };
   const topFive = (y: string): string[] =>
     [...(perYearArtist.get(y) ?? [])]
@@ -174,6 +180,7 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
     const lastY = years[run.to];
     if (run.from === 0 && run.to === 0 && first.partial) return; // the opening covers it
     const prev = ri > 0 ? runs[ri - 1] : null;
+    const priorYear = years[run.from - 1];
     const ledBefore = runs.slice(0, ri).some((r) => r.artist === run.artist);
     const heardKey = firstHeard.get(run.artist) ?? '';
     const heardYear = Number(heardKey.slice(0, 4));
@@ -192,15 +199,21 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
     const bits: string[] = [];
     if (quiet) {
       kind = 'quiet';
-      title = `${first.year}: the quietest stretch`;
+      title = `${first.year}: the quietest year, ${fmtOne(first.hoursPerMonth)} h a month`;
       bits.push(
-        `${fmt(first.hours)} hours, the lowest of your full years at ${fmtOne(first.hoursPerMonth)} h a month.`,
+        `${fmt(first.hours)} hours, the fewest of your full years.`,
         `No artist stood out: the leader, ${run.artist}, had ${fmtOne(hours)} h.`,
       );
     } else {
       const one = run.from === run.to;
       // Rounded down, so a share just under a title threshold never prints as the threshold itself.
       const pctShare = Math.floor(share * 100);
+      // The change that made this artist the leader. Only full years are compared.
+      const before = priorYear ? yearHours(priorYear.year, run.artist) : 0;
+      const entered = yearHours(first.year, run.artist);
+      const climbed =
+        !!priorYear && !priorYear.partial && !first.partial && entered >= 3 * before && entered - before >= 5;
+      const runnerUp = secondOf(first.year);
       if (kind === 'return') {
         title =
           share >= 0.1 ? `${span}: ${run.artist} is back on top` : `${span}: ${run.artist} edges back ahead`;
@@ -209,15 +222,16 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
           share >= 0.25
             ? `${span}: ${run.artist} arrives and takes over`
             : share >= 0.1
-              ? `${span}: a new name takes the lead`
-              : `${span}: a new name edges ahead`;
+              ? `${span}: ${run.artist} arrives and leads`
+              : `${span}: ${run.artist} arrives and edges ahead`;
+      } else if (share >= 0.25) {
+        title = `${span}: ${run.artist} takes over`;
+      } else if (climbed) {
+        title = `${span}: ${run.artist} climbs from ${fmtFrom(before)} to ${fmtOne(entered)} h`;
+      } else if (runnerUp && entered < runnerUp.hours * 1.25 && one) {
+        title = `${span}: ${run.artist}, just ahead of ${runnerUp.artist}`;
       } else {
-        title =
-          share >= 0.25
-            ? `${span}: ${run.artist} takes over`
-            : share >= 0.1
-              ? `${span}: ${run.artist} leads`
-              : `${span}: ${one ? 'a wide-open year' : 'wide-open years'}`;
+        title = `${span}: ${run.artist} leads with ${pctShare}% of the hours`;
       }
       if (recentlyHeard) bits.push(`${run.artist} was first played in ${monthName(heardKey)}.`);
       if (share < 0.1) {
@@ -229,6 +243,7 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
           `${run.artist} led with ${fmtOne(hours)} h, ${pctShare}% of ${one ? 'the year' : 'those years'}.`,
         );
       }
+      if (runnerUp && one) bits.push(`${runnerUp.artist} came second with ${fmtOne(runnerUp.hours)} h.`);
       if (prev && !quiet) {
         const prevPeak = Math.max(
           ...yearList.slice(prev.from, prev.to + 1).map((y) => yearHours(y, prev.artist)),
@@ -247,7 +262,7 @@ export function buildNarrative(aggs: PlayAggregate[]): Narrative | null {
         const gap = run.from - earlier.to - 1;
         const dip = yearHours(years[run.from - 1].year, run.artist);
         bits.push(
-          `It had ${fmtOne(dip)} h in ${years[run.from - 1].year}${gap > 1 ? ` and was away from the top for ${gap} years` : ''}.`,
+          `${run.artist} had ${fmtOne(dip)} h in ${years[run.from - 1].year}${gap > 1 ? ` and was away from the top for ${gap} years` : ''}.`,
         );
       }
     }

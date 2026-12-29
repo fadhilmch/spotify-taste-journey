@@ -47,6 +47,7 @@ describe('artist origins', () => {
             artists: [
               {
                 name: 'June Harbor',
+                score: 100,
                 country: 'SE',
                 area: { name: 'Stockholm, Sweden' },
                 tags: [{ name: 'ambient', count: 5 }],
@@ -66,7 +67,7 @@ describe('artist origins', () => {
       async () =>
         new Response(
           JSON.stringify({
-            artists: [{ name: 'Mystery Act', tags: [{ name: 'rock', count: 3 }] }],
+            artists: [{ name: 'Mystery Act', score: 100, tags: [{ name: 'rock', count: 3 }] }],
           }),
           { status: 200 },
         ),

@@ -50,7 +50,7 @@ describe('buildNarrative', () => {
     expect(kinds).toContain('return');
     const back = n.beats.find((b) => b.kind === 'return')!;
     expect(back.title).toMatch(/Alpha is back on top/);
-    expect(back.caption).toMatch(/It had 3\.0 h in 2019/);
+    expect(back.caption).toMatch(/Alpha had 3\.0 h in 2019/);
     expect(n.series['Alpha']).toEqual([50, 3, 60]);
   });
 

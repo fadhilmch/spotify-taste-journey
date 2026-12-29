@@ -18,7 +18,7 @@ export function estimateLookup(artists: number): string {
 }
 
 /**
- * The explicit MusicBrainz opt-in gate, shared by World and Spectrum.
+ * The explicit MusicBrainz opt-in gate, on the Origins and genres page.
  * Nothing is fetched until the user enables it; copy states exactly what
  * leaves the device (artist names only) and what comes back.
  */
@@ -36,11 +36,10 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
         <Card
           id="tj-optin-h"
           title={`${what} ${plural ? 'stay' : 'stays'} off until you enable ${plural ? 'them' : 'it'}`}
-          className="border-[hsl(45_90%_50%/0.35)]!"
         >
           <p className="tj-note">
             Genre tags and artist origins come from MusicBrainz, a public music encyclopedia. Enabling this
-            sends each artist&apos;s name - only the name, never your plays, dates, or the file itself - to
+            sends each artist&apos;s name (only the name, never your plays, dates or the file itself) to
             musicbrainz.org, one request per artist at about one per second. Matches are cached on this
             device. Until then, everything below stays uncategorized rather than guessed.
           </p>
@@ -49,7 +48,7 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
               About {artistCount.toLocaleString('en-US')} artists, so a first run takes{' '}
               {estimateLookup(artistCount)}; you can keep using the app meanwhile, and results already matched
               stay cached. For a large library, the collection script in docs/musicbrainz-collection.md does
-              the same lookup outside the browser and you import its file on the World page.
+              the same lookup outside the browser and you import its file on this page.
             </p>
           )}
           <Button className="mt-2.5" onClick={() => void startMatching()}>
@@ -59,8 +58,8 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
       )}
       {matchState === 'matching' && (
         <p className="tj-note" role="status">
-          Matching with MusicBrainz - {matchProgress.done} of {matchProgress.total} artists, paced at about
-          one request per second. Unmatched artists stay uncategorized.
+          Matching with MusicBrainz: {matchProgress.done} of {matchProgress.total} artists, paced at about one
+          request per second. Unmatched artists stay uncategorized.
         </p>
       )}
       {matchState === 'error' && (

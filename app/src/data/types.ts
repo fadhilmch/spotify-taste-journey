@@ -78,21 +78,6 @@ export interface GenreMix {
   total: number;
 }
 
-export type ChapterKind = 'first' | 'takeover' | 'comeback' | 'phase';
-
-export interface Chapter {
-  kind: ChapterKind;
-  artist: string;
-  from: string;
-  to: string;
-  minutes: number;
-  /** Artist share of all listening inside the chapter window, 0..1. */
-  share: number;
-  topTrack: string | null;
-  /** True on the final chapter when it runs to the last month on record. */
-  current: boolean;
-}
-
 export type GenreSource = 'musicbrainz' | 'demo';
 
 /** Where an artist is from, per the metadata source. Not where the user listened. */
@@ -115,20 +100,4 @@ export interface ArtistGenre {
   origin?: ArtistOrigin;
 }
 
-export type View =
-  | 'flow'
-  | 'rediscover'
-  | 'journey'
-  | 'story'
-  | 'map'
-  | 'genres'
-  | 'artists'
-  | 'tracks'
-  | 'share'
-  | 'guide'
-  | 'method';
-
-export interface Coverage {
-  matched: number;
-  total: number;
-}
+export type View = 'flow' | 'journey' | 'story' | 'map' | 'artists' | 'tracks' | 'share' | 'guide' | 'method';

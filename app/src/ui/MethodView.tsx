@@ -23,7 +23,7 @@ export function MethodView() {
         <ul>
           <li>
             Only listening fields: time, track, artist, album, milliseconds played, how a play started and
-            ended, shuffle, offline and platform.
+            ended, skipped, shuffle, offline and platform.
           </li>
           <li>Nothing from your export is uploaded. Files are read in this browser tab.</li>
           <li>
@@ -37,8 +37,20 @@ export function MethodView() {
       <Card id="tj-m-time-h" title="Time">
         <Rules
           items={[
-            ['Hours', 'Milliseconds played divided by 3,600,000.'],
-            ['Time zone', 'Times of day use your browser time zone.'],
+            ['Durations', 'Milliseconds played divided by 3,600,000.'],
+            [
+              'Time zone',
+              'An export stores UTC and does not say where you were. Hours, weekdays and active days are read in one zone, the same for every year: your browser zone unless you pick another on the Habits page or in the Hours chapter.',
+            ],
+            [
+              'Hours by year',
+              'Each year is its own row, as shares of that year. Years are not averaged into one day, because a pattern that shifts between years would turn the average into an artifact. Years with under 100 plays are left out.',
+            ],
+            [
+              'Quiet hours',
+              'The six hours in a row with the least listening, if they hold at most 15% of the year (even listening would give 25%). They count as moved when two years are 3 or more hours apart. A busiest hour is named only when they did not move.',
+            ],
+            ['Months and years', 'Calendar months in UTC, as the export stores them.'],
             [
               'Ranges',
               'Ranges are whole calendar months. "Last month" is the last calendar month in your history, not the last 30 days.',
@@ -57,7 +69,7 @@ export function MethodView() {
             ['Chapter', 'A run of years with the same most-played artist.'],
             [
               'Title wording',
-              'Set by that artist\'s share of the run\'s hours: 25% or more is "takes over", 10% to 25% is "leads", under 10% is "wide open".',
+              'Set by the numbers. 25% or more of the run\'s hours is "takes over". "Climbs" means at least three times the hours of the year before, both full years. "Arrives" means first played that year. "Just ahead" means under 25% more hours than second place. Otherwise it is "leads", with the share.',
             ],
             [
               'Quiet year',
@@ -74,12 +86,17 @@ export function MethodView() {
               'Forward',
               "A play whose recorded ending is the forward button (reason_end fwdbtn). Spotify's own skipped flag is not used: in some years it is never true while forward endings are recorded.",
             ],
-            ['Chosen starts', 'Plays that started from clickrow, playbtn or backbtn.'],
             ['Sessions', 'A new session starts after 30 minutes without a play.'],
             ['Loop', 'The same track 5 or more times in a row, each starting within 30 minutes of the last.'],
-            ['Went into an album', '8 or more different tracks from it played.'],
-            ['Left behind', 'At least 120 minutes in total and no plays for 12 months or more.'],
-            ['Discovery', 'The first month an artist appears in your history.'],
+            [
+              'River',
+              "Each year's two most played artists. Months are smoothed across their neighbours, so band widths show the shape, not exact months.",
+            ],
+            ['Left behind', 'At least 2 hours in total and no plays for 12 months or more.'],
+            [
+              'Discovery',
+              'The first month an artist appears in your history. The story looks for a record month only after the first 12, because nearly everyone is new while a history begins.',
+            ],
           ]}
         />
       </Card>

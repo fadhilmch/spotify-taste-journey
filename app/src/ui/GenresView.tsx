@@ -1,15 +1,17 @@
 import React from 'react';
 import { layerPath, stackRows } from '../lib/streamArea';
-import { filterToMonths, fmtMinutes, rangeMonthKeys, topTracks } from '../data/stats';
+import { filterToMonths, fmtHours, rangeMonthKeys, topTracks } from '../data/stats';
 import type { MonthBucket, PlayAggregate } from '../data/types';
 import { useAppStore } from '../state/store';
-import { OptInGate } from './OptIn';
-import { groupHue } from './theme';
+import { YearAxis } from './JourneyView';
+import { GROUP_COLORS } from './theme';
 import { Section } from './primitives';
 
 const UNC = '__uncategorized__';
 const STREAM_W = 960;
-const STREAM_H = 240;
+const STREAM_H = 320;
+const HATCH = 'repeating-linear-gradient(45deg, var(--rule) 0 3px, var(--paper-2) 3px 6px)';
+
 interface GroupRow {
   group: string;
   minutes: number;
@@ -17,7 +19,7 @@ interface GroupRow {
 }
 
 /**
- * Spectrum: the mix of what you listen to, and how it moves over time.
+ * Genres: the mix of what you listen to, and how it moves over time.
  * The stream shows each group's share of monthly minutes; the rows below
  * open to reveal the artists and songs behind a group. Groups are broad
  * buckets from MusicBrainz community tags - they are not a physical axis
@@ -29,9 +31,6 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
   const matchState = useAppStore((s) => s.matchState);
   const source = useAppStore((s) => s.source);
   const range = useAppStore((s) => s.range);
-  const month = useAppStore((s) => s.month);
-  const setMonth = useAppStore((s) => s.setMonth);
-  const setPlaying = useAppStore((s) => s.setPlaying);
   const [open, setOpen] = React.useState<string | null>(null);
 
   const rangeKeys = React.useMemo(() => rangeMonthKeys(months, range), [months, range]);
@@ -64,7 +63,7 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
       for (const k of Object.keys(rec)) if (k !== 'month') rec[k] = (rec[k] as number) / t;
       return rec;
     });
-    const keys = [...groupSet];
+    const keys = Object.keys(GROUP_COLORS).filter((g) => groupSet.has(g));
     if (rows.some((r) => (r[UNC] as number) > 0)) keys.push(UNC);
     return stackRows(rows, keys);
   }, [rangedMonths, aggs, primaryOf]);
@@ -97,21 +96,18 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
   }, [rangedAggs, primaryOf]);
 
   const totalMin = rows.reduce((s, r) => s + r.minutes, 0);
-  const curKey = month ?? months[months.length - 1]?.key;
   const xs = rangedMonths.map((_, i) =>
     rangedMonths.length <= 1 ? STREAM_W / 2 : (i / (rangedMonths.length - 1)) * STREAM_W,
   );
 
-  const swatch = (g: string) => (g === UNC ? undefined : `hsl(${groupHue(g)} 60% 52%)`);
+  const swatch = (g: string) => (g === UNC ? HATCH : GROUP_COLORS[g]);
 
   return (
     <>
-      {source === 'export' && <OptInGate what="Genre lookup" />}
-
       <Section
         id="tj-stream-h"
-        title={'How the mix moves'}
-        aside={<>Share of each month&apos;s minutes{genresAreDemo ? ' - demo' : ''}</>}
+        title={'How the mix of genres moves'}
+        aside={<>Share of each month&apos;s minutes{genresAreDemo ? ', demo' : ''}</>}
       >
         {gated ? (
           <p className="tj-note">Enable the lookup above to see your genre mix.</p>
@@ -120,6 +116,7 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
             <svg
               className="tj-stream"
               viewBox={`0 0 ${STREAM_W} ${STREAM_H}`}
+              preserveAspectRatio="none"
               role="img"
               aria-label="Stream of genre share per month"
             >
@@ -127,9 +124,9 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
                 const g = layer.key;
                 const d = layerPath(layer.points, xs, STREAM_H);
                 return g === UNC ? (
-                  <path key={g} d={d} fill="url(#tj-hatch)" opacity={0.85} />
+                  <path key={g} d={d} fill="url(#tj-hatch)" />
                 ) : (
-                  <path key={g} d={d} fill={swatch(g)} opacity={0.92} />
+                  <path key={g} d={d} className="tj-stream-layer" style={{ fill: swatch(g) }} />
                 );
               })}
               <defs>
@@ -140,94 +137,27 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
                   patternTransform="rotate(45)"
                   patternUnits="userSpaceOnUse"
                 >
-                  <rect width="7" height="7" fill="#26262b" />
-                  <rect width="3" height="7" fill="#3d3d44" />
+                  <rect width="7" height="7" style={{ fill: 'var(--paper-2)' }} />
+                  <rect width="3" height="7" style={{ fill: 'var(--rule)' }} />
                 </pattern>
               </defs>
-              {rangedMonths.map((m, i) => (
-                <rect
-                  key={m.key}
-                  className={'tj-stream-month' + (m.key === curKey ? ' is-sel' : '')}
-                  x={(i / Math.max(1, rangedMonths.length)) * STREAM_W + 1}
-                  y={1}
-                  width={STREAM_W / Math.max(1, rangedMonths.length) - 2}
-                  height={STREAM_H - 2}
-                  rx={3}
-                  fill="transparent"
-                  tabIndex={m.key === curKey ? 0 : -1}
-                  data-month={m.key}
-                  role="button"
-                  aria-label={`Scrub to ${m.label}. Arrow keys move between months.`}
-                  onClick={() => {
-                    setMonth(m.key);
-                    setPlaying(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setMonth(m.key);
-                      setPlaying(false);
-                      return;
-                    }
-                    const dir =
-                      e.key === 'ArrowRight' || e.key === 'ArrowDown'
-                        ? 1
-                        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-                          ? -1
-                          : 0;
-                    if (dir !== 0) {
-                      e.preventDefault();
-                      const ni = Math.min(rangedMonths.length - 1, Math.max(0, i + dir));
-                      const nm = rangedMonths[ni];
-                      if (nm) {
-                        setMonth(nm.key);
-                        setPlaying(false);
-                        requestAnimationFrame(() => {
-                          e.currentTarget.ownerSVGElement
-                            ?.querySelector<SVGRectElement>(`[data-month="${nm.key}"]`)
-                            ?.focus();
-                        });
-                      }
-                    }
-                  }}
-                />
-              ))}
             </svg>
-            <div className="tj-chart-x">
-              <span>{rangedMonths[0]?.label}</span>
-              <span>{rangedMonths[rangedMonths.length - 1]?.label}</span>
-            </div>
+            <YearAxis months={rangedMonths.map((m) => m.key)} />
             <div className="tj-stream-legend">
               {layers.map((l) => (
                 <span key={`lg-${l.key}`}>
-                  {l.key === UNC ? (
-                    <i
-                      className="tj-spectrum-swatch"
-                      style={{
-                        background: 'repeating-linear-gradient(45deg, #3d3d44 0 3px, #26262b 3px 6px)',
-                      }}
-                    />
-                  ) : (
-                    <i className="tj-spectrum-swatch" style={{ background: swatch(l.key) }} />
-                  )}
+                  <i className="tj-spectrum-swatch" style={{ background: swatch(l.key) }} />
                   {l.key === UNC ? 'Uncategorized' : l.key}
                 </span>
               ))}
             </div>
-            <p className="tj-note">
-              Tap a month to scrub the whole app there. The stream shows shares, not loudness or mood - genre
-              tags are metadata, not measured sound.
-            </p>
+            <p className="tj-note">Genre tags are metadata written by people, not measured sound.</p>
           </>
         )}
       </Section>
 
       {!gated && (
-        <Section
-          id="tj-browse-h"
-          title={'Browse the mix'}
-          aside={<>{fmtMinutes(totalMin)} in the current range</>}
-        >
+        <Section id="tj-browse-h" title={'Browse the genres'} aside={<>{fmtHours(totalMin)}</>}>
           <div>
             {rows.map((r) => {
               const isOpen = open === r.group;
@@ -240,19 +170,12 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
                     aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen ? null : r.group)}
                   >
-                    {r.group === UNC ? (
-                      <span
-                        className="tj-spectrum-swatch"
-                        style={{
-                          background: 'repeating-linear-gradient(45deg, #3d3d44 0 3px, #26262b 3px 6px)',
-                        }}
-                      />
-                    ) : (
-                      <span className="tj-spectrum-swatch" style={{ background: swatch(r.group) }} />
-                    )}
-                    <span className="tj-spectrum-name">{r.group === UNC ? 'Uncategorized' : r.group}</span>{' '}
+                    <span className="tj-spectrum-swatch" style={{ background: swatch(r.group) }} />
+                    <span className="tj-spectrum-name">
+                      {r.group === UNC ? 'Uncategorized' : r.group}
+                    </span>{' '}
                     <span className="tj-spectrum-share">
-                      {share}% - {fmtMinutes(r.minutes)}
+                      {share}%, {fmtHours(r.minutes)}
                     </span>
                     <span className="tj-spectrum-caret" aria-hidden="true">
                       &#9656;
@@ -268,13 +191,13 @@ export function GenresView({ months, aggs }: { months: MonthBucket[]; aggs: Play
                               {a.name}
                               {a.topTrack && <em>most played: {a.topTrack}</em>}
                             </span>
-                            <span className="tj-mini-val">{fmtMinutes(a.minutes)}</span>
+                            <span className="tj-mini-val">{fmtHours(a.minutes)}</span>
                           </li>
                         ))}
                       </ol>
                       {r.group === UNC && (
                         <p className="tj-note">
-                          No genre metadata match - left here on purpose, never guessed.
+                          No genre match. Left here on purpose, never guessed.
                           {genresAreDemo ? ' Demo data keeps one artist here deliberately.' : ''}
                         </p>
                       )}

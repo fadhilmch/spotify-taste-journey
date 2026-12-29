@@ -1,7 +1,7 @@
 import type { PlayAggregate } from './types';
 
 /**
- * Rediscovery, listening eras and exploration. Arithmetic on plays only:
+ * Artists played a lot and then left. Arithmetic on plays only:
  * nothing here says why listening changed.
  */
 
@@ -54,70 +54,4 @@ export function rediscoveries(aggs: PlayAggregate[], quietMonths = 12, minMinute
     });
   }
   return out.sort((a, b) => b.minutes - a.minutes || (a.artist < b.artist ? -1 : 1));
-}
-
-export interface YearEra {
-  year: string;
-  top: string[];
-  /** Of this year's top artists, how many were also in the previous year's top. */
-  carried: number;
-  /** Of this year's top artists, how many had never been played before this year. */
-  fresh: number;
-}
-
-/** Top artists per year and how much of that list carries over from the year before. */
-export function yearEras(aggs: PlayAggregate[], topN = 5): YearEra[] {
-  const perYear = new Map<string, Map<string, number>>();
-  const firstYear = new Map<string, string>();
-  for (const a of [...aggs].sort((x, y) => (x.month < y.month ? -1 : x.month > y.month ? 1 : 0))) {
-    const y = a.month.slice(0, 4);
-    let m = perYear.get(y);
-    if (!m) perYear.set(y, (m = new Map()));
-    m.set(a.artist, (m.get(a.artist) ?? 0) + a.ms);
-    if (!firstYear.has(a.artist)) firstYear.set(a.artist, y);
-  }
-  const years = [...perYear.keys()].sort();
-  const tops = years.map((y) =>
-    [...perYear.get(y)!]
-      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-      .slice(0, topN)
-      .map(([n]) => n),
-  );
-  return years.map((year, i) => ({
-    year,
-    top: tops[i],
-    carried: i === 0 ? 0 : tops[i].filter((n) => tops[i - 1].includes(n)).length,
-    fresh: tops[i].filter((n) => firstYear.get(n) === year && i > 0).length,
-  }));
-}
-
-export interface ExplorationYear {
-  year: string;
-  /** Share (0..1) of the year's minutes spent on artists first played that year. */
-  newShare: number;
-  newArtists: number;
-}
-
-/** Exploring versus returning: the first year on record is skipped, since everything is new there. */
-export function exploration(aggs: PlayAggregate[]): ExplorationYear[] {
-  const seen = new Set<string>();
-  const years = [...new Set(aggs.map((a) => a.month.slice(0, 4)))].sort();
-  const out: ExplorationYear[] = [];
-  years.forEach((year, i) => {
-    const rows = aggs.filter((a) => a.month.startsWith(year));
-    const before = new Set(seen);
-    let total = 0;
-    let fresh = 0;
-    const freshNames = new Set<string>();
-    for (const r of rows) {
-      total += r.ms;
-      if (!before.has(r.artist)) {
-        fresh += r.ms;
-        freshNames.add(r.artist);
-      }
-      seen.add(r.artist);
-    }
-    if (i > 0 && total > 0) out.push({ year, newShare: fresh / total, newArtists: freshNames.size });
-  });
-  return out;
 }

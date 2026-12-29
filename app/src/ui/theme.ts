@@ -1,27 +1,23 @@
-/** Stable display colors for genre groups and artists. */
-export const GROUP_HUES: Record<string, number> = {
-  Rock: 4,
-  Pop: 300,
-  Electronic: 96,
-  'R&B & soul': 262,
-  Jazz: 210,
-  'Folk & acoustic': 160,
-  'Ambient & classical': 190,
-  'Hip-hop': 46,
-  'Latin & world': 330,
+/** Categorical slots from tokens.css. Fixed order: neighbours stay apart for colour-blind readers too. */
+const SLOTS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'].map((v) => `var(${v})`);
+
+/** Genre groups in stacking order, each with its own colour in every view. */
+export const GROUP_COLORS: Record<string, string> = {
+  Rock: SLOTS[0],
+  Pop: SLOTS[1],
+  Electronic: SLOTS[2],
+  'Hip-hop': SLOTS[3],
+  'R&B & soul': SLOTS[4],
+  Jazz: SLOTS[5],
+  'Folk & acoustic': SLOTS[6],
+  'Ambient & classical': 'var(--ink-2)',
+  'Latin & world': 'var(--c8)',
 };
 
-export function groupHue(group: string): number {
-  return GROUP_HUES[group] ?? 0;
-}
+/** Everyone past the last slot shares this grey; their names are always written out. */
+export const OTHER_COLOR = 'var(--other)';
 
-export function artistHue(name: string): number {
-  let h = 0;
-  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) % 360;
-  return h;
-}
-
-export function artistBackground(name: string): string {
-  const hue = artistHue(name);
-  return `hsl(${hue} 28% 30%)`;
+/** One slot per name, in the given order, and grey after the slots run out. Colours never repeat. */
+export function nameColors(names: string[]): Map<string, string> {
+  return new Map(names.map((n, i) => [n, SLOTS[i] ?? OTHER_COLOR]));
 }

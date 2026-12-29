@@ -1,8 +1,5 @@
 /* Base document setup. */
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
   html,
   body,
   #root {
@@ -10,6 +7,8 @@
     min-height: 100%;
   }
   body {
-    background: #0e0e10;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   }
 }

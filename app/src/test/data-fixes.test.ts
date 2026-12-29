@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildRiverBeat, buildCountryMapBeat } from '../data/habits';
-import { artistEras, buildMonths, chapters, fmtMinutes, topTracks } from '../data/stats';
-import type { Chapter, Era, MonthBucket, PlayAggregate } from '../data/types';
-
-describe('fmtMinutes', () => {
-  it('pins outputs', () => {
-    const out = [0, 59.6, 999, 1000, 12345, 60000, 123456].map(fmtMinutes);
-    expect(out).toEqual(['0 min', '60 min', '999 min', '1.0k min', '12.3k min', '1.0k hr', '2.1k hr']);
-  });
-});
+import { artistEras, buildMonths } from '../data/stats';
+import type { Era, MonthBucket, PlayAggregate } from '../data/types';
 
 // Reference copies of the original (per-month / per-era filter) implementations.
 function topArtistsRef(aggs: PlayAggregate[]) {
@@ -35,40 +28,6 @@ function artistErasRef(months: MonthBucket[], aggs: PlayAggregate[]): Era[] {
   if (cur) eras.push(cur);
   return eras;
 }
-function chaptersRef(months: MonthBucket[], aggs: PlayAggregate[]): Chapter[] {
-  const eras = artistErasRef(months, aggs);
-  const monthMin = new Map(months.map((m) => [m.key, m.minutes]));
-  const seen = new Set<string>();
-  const lastKey = months[months.length - 1]?.key;
-  return eras.map((e, i) => {
-    const windowMin = months
-      .filter((m) => m.key >= e.from && m.key <= e.to)
-      .reduce((s, m) => s + (monthMin.get(m.key) ?? 0), 0);
-    const share = windowMin > 0 ? e.minutes / windowMin : 0;
-    const topTrack =
-      topTracks(
-        aggs.filter((a) => a.artist === e.artist && a.month >= e.from && a.month <= e.to),
-        1,
-      )[0]?.name ?? null;
-    let kind: Chapter['kind'];
-    if (i === 0) kind = 'first';
-    else if (seen.has(e.artist)) kind = 'comeback';
-    else if (share >= 0.45) kind = 'takeover';
-    else kind = 'phase';
-    seen.add(e.artist);
-    return {
-      kind,
-      artist: e.artist,
-      from: e.from,
-      to: e.to,
-      minutes: e.minutes,
-      share,
-      topTrack,
-      current: e.to === lastKey && i === eras.length - 1,
-    };
-  });
-}
-
 function fixture(n: number, nMonths: number, nArtists: number): PlayAggregate[] {
   let seed = 12345;
   const rnd = () => {
@@ -90,7 +49,7 @@ function fixture(n: number, nMonths: number, nArtists: number): PlayAggregate[] 
   return out;
 }
 
-describe('single-pass artistEras / chapters', () => {
+describe('single-pass artistEras', () => {
   const data = fixture(2000, 30, 40);
   const months = buildMonths(data);
   it('artistEras matches the reference implementation', () => {
@@ -98,12 +57,8 @@ describe('single-pass artistEras / chapters', () => {
     expect(got.length).toBeGreaterThan(3);
     expect(got).toEqual(artistErasRef(months, data));
   });
-  it('chapters matches the reference implementation', () => {
-    expect(chapters(months, data)).toEqual(chaptersRef(months, data));
-  });
   it('handles empty input', () => {
     expect(artistEras([], [])).toEqual([]);
-    expect(chapters([], [])).toEqual([]);
   });
 });
 

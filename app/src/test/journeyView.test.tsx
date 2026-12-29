@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { JourneyView } from '../ui/JourneyView';
 import { artistEras, buildMonths } from '../data/stats';
+import { useAppStore } from '../state/store';
 import type { PlayAggregate } from '../data/types';
 
 const ag = (month: string, artist: string, ms: number): PlayAggregate =>
@@ -30,5 +32,22 @@ describe('JourneyView artist eras', () => {
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain('3 months');
     expect(screen.getByText('Plus 2 one-month leads')).toBeInTheDocument();
+  });
+});
+
+describe('JourneyView month picker', () => {
+  it('steps by button and arrow key, and stops at the ends', async () => {
+    const user = userEvent.setup();
+    useAppStore.getState().reset();
+    render(<JourneyView months={buildMonths(aggs)} aggs={aggs} />);
+    const next = screen.getByRole('button', { name: 'Next month' });
+    expect(next).toBeDisabled(); // it opens on the last month
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(useAppStore.getState().month).toBe('2024-06');
+    expect(next).toBeEnabled();
+    (document.querySelector('.tj-bar.is-on') as HTMLElement).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(useAppStore.getState().month).toBe('2024-05');
+    expect(document.activeElement).toHaveClass('is-on');
   });
 });

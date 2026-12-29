@@ -41,8 +41,27 @@ export function normalizeArtistName(name: string): string {
   return name.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * The one accepted candidate for a name: the only one scoring 100, with its name or an alias equal to
+ * the artist name. Anything less is left unmatched instead of guessed.
+ */
+export function strictMatch<T extends { name?: unknown; score?: unknown }>(
+  name: string,
+  cands: T[],
+  aliasesOf: (c: T) => unknown[],
+): T | 'none' | 'ambiguous' {
+  const key = normalizeArtistName(name);
+  const same = (v: unknown) => typeof v === 'string' && normalizeArtistName(v) === key;
+  const top = cands.filter((c) => c.score === 100);
+  const exact = top.find((c) => same(c.name) || aliasesOf(c).some(same));
+  if (!exact) return 'none';
+  return top.length > 1 ? 'ambiguous' : exact;
+}
+
 interface MbArtistHit {
   name?: string;
+  score?: number;
+  aliases?: Array<{ name?: string }>;
   tags?: Array<{ name: string; count: number }>;
   country?: string;
   area?: { name?: string };
@@ -53,19 +72,19 @@ export async function lookupArtistGenre(
   fetcher: typeof fetch = fetch,
 ): Promise<ArtistGenre | null> {
   const q = encodeURIComponent(`artist:"${name.replace(/"/g, '')}"`);
-  const res = await fetcher(`${MB_ENDPOINT}?query=${q}&fmt=json&limit=1`);
+  const res = await fetcher(`${MB_ENDPOINT}?query=${q}&fmt=json&limit=5`);
   if (!res.ok) throw new Error(`MusicBrainz responded ${res.status}`);
   const data = (await res.json()) as { artists?: MbArtistHit[] };
-  const top = data.artists?.[0];
-  if (!top?.name) return null;
-  if (normalizeArtistName(top.name) !== normalizeArtistName(name)) return null;
+  const top = strictMatch(name, data.artists ?? [], (c) => (c.aliases ?? []).map((a) => a.name));
+  if (typeof top === 'string' || !top.name) return null;
   const tags = (top.tags ?? [])
     .slice()
     .sort((a, b) => b.count - a.count)
     .slice(0, 10)
     .map((t) => t.name);
   const groups = groupsForTags(tags);
-  if (groups.length === 0) return null;
+  // An artist can have a country and no usable tags: keep the country, leave the genre uncategorized.
+  if (groups.length === 0 && !top.country) return null;
   const origin = { country: top.country ?? null, area: top.area?.name ?? null };
   return { groups, tags, source: 'musicbrainz', matchedName: top.name, origin };
 }
@@ -75,7 +94,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export interface MatcherOptions {
   cache?: CacheStore;
   fetcher?: typeof fetch;
-  onProgress?: (done: number, total: number) => void;
+  /** Called after every artist; `match` is null when nothing was accepted. */
+  onProgress?: (done: number, total: number, name: string, match: ArtistGenre | null) => void;
   signal?: AbortSignal;
   /** Override for tests. */
   rateMs?: number;
@@ -97,7 +117,7 @@ export async function matchArtists(
 
   for (const name of names) {
     if (opts.signal?.aborted) break;
-    const key = `mb-artist-v2:${normalizeArtistName(name)}`;
+    const key = `mb-artist-v3:${normalizeArtistName(name)}`;
     let entry: CachedEntry | undefined;
     try {
       entry = (await cache.get(key)) as CachedEntry | undefined;
@@ -132,7 +152,7 @@ export async function matchArtists(
     }
     if (entry.genre) out[name] = entry.genre;
     done += 1;
-    opts.onProgress?.(done, names.length);
+    opts.onProgress?.(done, names.length, name, entry.genre);
   }
   return out;
 }

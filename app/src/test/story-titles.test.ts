@@ -25,17 +25,46 @@ const titleOf = (aggs: PlayAggregate[], artist: string) =>
   buildNarrative(aggs)!.beats.find((b) => b.id === `run-2021-${artist}`)!;
 
 describe('year-run titles by leader share', () => {
-  it('lead: wide open, leads, takes over', () => {
+  it('lead: climbs, leads with its share, takes over', () => {
     // Lead is not the first leader, and was not first heard in 2021 -> kind lead.
     const mk = (share: number) => [agg('2019-05', 'Lead', 0.1), agg('2019-05', 'Big', 5), ...fixture(share)];
-    expect(titleOf(mk(0.05), 'Lead').title).toBe('2021: a wide-open year');
-    expect(titleOf(mk(0.15), 'Lead').title).toBe('2021: Lead leads');
+    expect(titleOf(mk(0.15), 'Lead').title).toBe('2021: Lead climbs from under an hour to 15 h');
     expect(titleOf(mk(0.3), 'Lead').title).toBe('2021: Lead takes over');
+    // Under three times the year before: no climb, so the title states the share.
+    const steady = (share: number) => [...mk(share), agg('2020-03', 'Lead', 10)];
+    expect(titleOf(steady(0.15), 'Lead').title).toBe('2021: Lead leads with 15% of the hours');
   });
 
-  it('rise: new name edges ahead, takes the lead, arrives and takes over', () => {
-    expect(titleOf(fixture(0.05), 'Lead').title).toBe('2021: a new name edges ahead');
-    expect(titleOf(fixture(0.15), 'Lead').title).toBe('2021: a new name takes the lead');
+  it('lead: names the runner-up when the margin is thin', () => {
+    const mk = (second: number) => [
+      agg('2020-01', 'Old', 60),
+      agg('2020-02', 'Lead', 10),
+      agg('2021-01', 'Lead', 12),
+      agg('2021-01', 'Next', second),
+      ...Array.from({ length: 20 }, (_, i) => agg('2021-02', `F${i}`, 4)),
+      agg('2022-12', 'Z', 1),
+    ];
+    expect(titleOf(mk(11), 'Lead').title).toBe('2021: Lead, just ahead of Next');
+    expect(titleOf(mk(11), 'Lead').caption).toContain('Next came second with 11 h.');
+    expect(titleOf(mk(9), 'Lead').title).toBe('2021: Lead leads with 11% of the hours');
+  });
+
+  it('lead: a partial year is never the base of a climb', () => {
+    const n = buildNarrative([
+      agg('2020-07', 'Old', 60),
+      agg('2020-07', 'Lead', 0.1),
+      agg('2021-01', 'Lead', 15),
+      ...Array.from({ length: 20 }, (_, i) => agg('2021-02', `F${i}`, 4)),
+      agg('2022-12', 'Z', 1),
+    ])!;
+    expect(n.beats.find((b) => b.id === 'run-2021-Lead')!.title).toBe(
+      '2021: Lead leads with 15% of the hours',
+    );
+  });
+
+  it('rise: arrives and edges ahead, leads, takes over', () => {
+    expect(titleOf(fixture(0.05), 'Lead').title).toBe('2021: Lead arrives and edges ahead');
+    expect(titleOf(fixture(0.15), 'Lead').title).toBe('2021: Lead arrives and leads');
     expect(titleOf(fixture(0.3), 'Lead').title).toBe('2021: Lead arrives and takes over');
   });
 
@@ -93,7 +122,8 @@ describe('discovery spike chapter', () => {
     return out;
   };
   const ev = [{ ts: '2020-01-01T10:00:00Z' }] as unknown as PlayEvent[];
-  const newBeat = (aggs: PlayAggregate[]) => buildHabitBeats(ev, aggs).find((b) => b.id === 'habit-new')!;
+  const newBeat = (aggs: PlayAggregate[]) =>
+    buildHabitBeats(ev, aggs, 'UTC').find((b) => b.id === 'habit-new')!;
 
   it('turns a big month into a spike chapter', () => {
     const aggs = [...base(), ...Array.from({ length: 30 }, (_, i) => agg('2021-10', `Burst${i}`, 1))];
@@ -101,7 +131,7 @@ describe('discovery spike chapter', () => {
     expect(b.title).toBe('October 2021: 30 new names in one month');
     expect(b.big).toBe('30');
     expect(b.unit).toBe('artists heard for the first time that month');
-    expect(b.caption).toContain('most in any month of your history');
+    expect(b.caption).toContain('most in any month after your first year');
     expect(b.peak).toBe(1);
   });
 
@@ -112,7 +142,9 @@ describe('discovery spike chapter', () => {
     expect(b.caption).not.toContain('Bars show');
   });
 
-  it('does not count the first month of history as a spike', () => {
+  it('does not count the first year of history as a spike', () => {
+    const early = [...base(), ...Array.from({ length: 40 }, (_, i) => agg('2020-06', `Early${i}`, 1))];
+    expect(newBeat([...early, agg('2021-10', 'Late', 1)]).title).toBe('How often you find someone new');
     const aggs = Array.from({ length: 40 }, (_, i) => agg('2020-01', `A${i}`, 1));
     expect(newBeat(aggs).title).toBe('How often you find someone new');
   });
