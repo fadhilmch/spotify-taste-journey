@@ -1,3 +1,5 @@
+import { leftOutText } from '../data/cleanup';
+import { leftOutPlays, useAppStore } from '../state/store';
 import { Card } from './primitives';
 
 type Rule = [term: string, rule: string];
@@ -17,6 +19,7 @@ function Rules({ items }: { items: Rule[] }) {
 
 /** Every counting rule in one place, stated as the code does it. */
 export function MethodView() {
+  const leftOut = useAppStore(leftOutPlays);
   return (
     <div className="tj-method flex flex-col gap-4">
       <Card id="tj-m-read-h" title="What is read">
@@ -29,6 +32,11 @@ export function MethodView() {
           <li>
             The one network call is the MusicBrainz lookup, and only if you turn it on. It sends artist names
             and nothing else.
+          </li>
+          <li>
+            Plays you leave out are not counted on any page.{' '}
+            {leftOut > 0 ? `${leftOutText(leftOut)}.` : 'Right now nothing is left out.'} The suggestions come
+            from words in names, because an export does not say what is children&apos;s music or sleep sound.
           </li>
           <li>Demo data is invented. It is not anyone&apos;s listening.</li>
         </ul>

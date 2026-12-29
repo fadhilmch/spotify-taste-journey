@@ -1,5 +1,6 @@
 import { coverageLabel, looksLikePartialHistory } from '../data/coverage';
-import { useAppStore } from '../state/store';
+import { leftOutText } from '../data/cleanup';
+import { leftOutPlays, useAppStore } from '../state/store';
 
 /**
  * What was loaded, in one line, with the full reading notes behind a
@@ -11,6 +12,9 @@ export function DataMeta() {
   const fileReports = useAppStore((s) => s.fileReports);
   const fileName = useAppStore((s) => s.fileName);
   const setView = useAppStore((s) => s.setView);
+  const fullImport = useAppStore((s) => s.fullImport);
+  const leftOut = useAppStore(leftOutPlays);
+  const setCleaning = useAppStore((s) => s.setCleaning);
   if (!parseInfo) return null;
 
   const summary = [
@@ -41,7 +45,7 @@ export function DataMeta() {
         <div className="tj-meta-body">
           <p>
             {fileName ? `Loaded ${fileName}. ` : ''}
-            {parseInfo.eventCount.toLocaleString()} plays read
+            {(parseInfo.eventCount + leftOut).toLocaleString()} plays read
             {parseInfo.files && parseInfo.files > 1 ? ` from ${parseInfo.files} history files` : ''}
             {parseInfo.format
               ? ` (${parseInfo.format === 'extended' ? 'extended' : 'legacy'} export)`
@@ -55,7 +59,11 @@ export function DataMeta() {
             {(parseInfo.crossPackageDuplicates ?? 0) > 0
               ? `, ${parseInfo.crossPackageDuplicates!.toLocaleString()} plays already in your extended history removed`
               : ''}
-            . Parsed in this browser tab and never uploaded. Only listening fields are read: time, track,
+            .{' '}
+            {leftOut > 0
+              ? `${leftOutText(leftOut)}, so every page counts the other ${parseInfo.eventCount.toLocaleString()}. `
+              : ''}
+            Parsed in this browser tab and never uploaded. Only listening fields are read: time, track,
             artist, album, milliseconds played, how a play started and ended, skipped, shuffle, offline and
             platform. Anything else in the export is ignored.
           </p>
@@ -82,7 +90,23 @@ export function DataMeta() {
           )}
         </div>
       </details>
-      {parseInfo.firstTs && looksLikePartialHistory(parseInfo) && (
+      {fullImport && (
+        <p className="tj-note">
+          <span id="tj-leaveout-h">
+            {leftOut > 0 ? `${leftOutText(leftOut)}.` : "Children's songs or sleep sounds in here?"}
+          </span>{' '}
+          <button
+            type="button"
+            id="tj-leaveout-open"
+            className="tj-guidelink"
+            aria-describedby="tj-leaveout-h"
+            onClick={() => setCleaning(true)}
+          >
+            {leftOut > 0 ? 'Change or restore' : 'Leave some plays out'}
+          </button>
+        </p>
+      )}
+      {looksLikePartialHistory(fullImport ?? parseInfo) && (
         <p className="tj-note">
           This looks like Spotify&apos;s 1-year Account data export. Request the Extended streaming history
           package for your full history (see the guide).

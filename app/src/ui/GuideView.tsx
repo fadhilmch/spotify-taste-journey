@@ -1,4 +1,4 @@
-import { useAppStore } from '../state/store';
+import { leftOutPlays, useAppStore } from '../state/store';
 import { Card } from './primitives';
 const STEPS: Array<[string, string]> = [
   [
@@ -18,12 +18,14 @@ const STEPS: Array<[string, string]> = [
 
 export function GuideView() {
   const parseInfo = useAppStore((st) => st.parseInfo);
+  const leftOut = useAppStore(leftOutPlays);
   return (
     <>
       {parseInfo && (
         <p className="tj-note">
           Loaded now: {parseInfo.eventCount.toLocaleString()} plays
-          {parseInfo.files && parseInfo.files > 1 ? ` from ${parseInfo.files} files` : ''}.
+          {parseInfo.files && parseInfo.files > 1 ? ` from ${parseInfo.files} files` : ''}
+          {leftOut > 0 ? `, with ${leftOut.toLocaleString()} more left out by you` : ''}.
         </p>
       )}
       <Card>

@@ -175,14 +175,29 @@ export function parseStreamingHistoryMulti(jsonArrays: unknown[]): ParseSummary 
   return summary;
 }
 
-function parseRows(json: unknown[]): ParseSummary {
-  let format: ExportFormat | null = null;
-  let formatMixed = false;
-  let eventCount = 0;
-  let skipped = 0;
+/** Everything counted from the plays themselves, so an import and a cleaned-up import add up the same way. */
+export function foldEvents(
+  events: PlayEvent[],
+): Pick<ParseSummary, 'aggregates' | 'eventCount' | 'firstTs' | 'lastTs'> {
   let firstTs: string | null = null;
   let lastTs: string | null = null;
   const acc = new Map<string, PlayAggregate>();
+  for (const { ts, artist, track, ms } of events) {
+    if (firstTs === null || ts < firstTs) firstTs = ts;
+    if (lastTs === null || ts > lastTs) lastTs = ts;
+    const month = ts.slice(0, 7);
+    const key = `${month}${artist}${track}`;
+    const cur = acc.get(key);
+    if (cur) cur.ms += ms;
+    else acc.set(key, { month, artist, track, ms });
+  }
+  return { aggregates: [...acc.values()], eventCount: events.length, firstTs, lastTs };
+}
+
+function parseRows(json: unknown[]): ParseSummary {
+  let format: ExportFormat | null = null;
+  let formatMixed = false;
+  let skipped = 0;
   const events: PlayEvent[] = [];
 
   for (const row of json) {
@@ -231,18 +246,10 @@ function parseRows(json: unknown[]): ParseSummary {
       skipped += 1;
       continue;
     }
-    const month = monthKey(ts);
-    if (month === null || !(ms > 0)) {
+    if (monthKey(ts) === null || !(ms > 0)) {
       skipped += 1;
       continue;
     }
-    eventCount += 1;
-    if (firstTs === null || ts < firstTs) firstTs = ts;
-    if (lastTs === null || ts > lastTs) lastTs = ts;
-    const key = `${month}${artist}${track}`;
-    const cur = acc.get(key);
-    if (cur) cur.ms += ms;
-    else acc.set(key, { month, artist, track, ms });
     events.push(
       ev ?? {
         ts,
@@ -260,18 +267,15 @@ function parseRows(json: unknown[]): ParseSummary {
     );
   }
 
-  if (eventCount === 0) {
+  if (events.length === 0) {
     throw new Error(
       'No music plays found in this file. Pick a Streaming_History_Audio JSON file from your Spotify export.',
     );
   }
   return {
-    aggregates: [...acc.values()],
+    ...foldEvents(events),
     events,
-    eventCount,
     skipped,
     format: formatMixed ? null : format,
-    firstTs,
-    lastTs,
   };
 }

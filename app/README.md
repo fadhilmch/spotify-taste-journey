@@ -49,6 +49,16 @@ The sections are:
 - Share: a PNG card drawn on your device. You pick what it shows.
 - About: how to get your export, and every counting rule in one place.
 
+### Leaving plays out
+
+On a shared account, children's songs or sleep sounds can take over every chart. After an import, "Leave
+some plays out" (above the charts) lists artists and tracks whose names contain words such as "nursery
+rhymes" or "rain sounds", and a search adds any other artist. A Spotify export has no genre or kids label,
+so these are guesses from names: they miss some and can catch wrong ones. Nothing is ticked for you and
+nothing changes until you apply. Every page is then counted from the plays that stay, "How this was read"
+says how many you left out, and you can bring them back without importing again. It all stays in the tab.
+The word lists and the matching rules are in `src/data/cleanup.ts`.
+
 ### Time zones
 
 An export stores UTC and no time zone. The tool reads hours, weekdays and active days in one zone for

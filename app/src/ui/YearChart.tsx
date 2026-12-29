@@ -30,7 +30,8 @@ export function useTween(target: number[], zeroIndex?: number): number[] {
     let raf = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const t = reduced ? 1 : Math.min(1, (now - start) / DURATION);
+      // A frame's time can be slightly before `start`, which would count from below zero.
+      const t = reduced ? 1 : Math.min(1, Math.max(0, now - start) / DURATION);
       const e = ease(t);
       const next = to.map((v, i) => from[i] + (v - from[i]) * e);
       valueRef.current = next;

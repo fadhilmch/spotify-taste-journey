@@ -22,6 +22,8 @@ import type { ArtistGenre } from './types';
 const MB_ENDPOINT = 'https://musicbrainz.org/ws/2/artist/';
 const RATE_MS = 1100;
 const MAX_RETRIES = 3;
+/** Shared by all runs, so stopping one and starting the next keeps the pace. */
+let lastCall = 0;
 
 export interface CacheStore {
   get(key: string): Promise<unknown>;
@@ -113,7 +115,6 @@ export async function matchArtists(
   const sleepFn = opts.sleepFn ?? sleep;
   const out: Record<string, ArtistGenre> = {};
   let done = 0;
-  let lastCall = 0;
 
   for (const name of names) {
     if (opts.signal?.aborted) break;
@@ -129,7 +130,8 @@ export async function matchArtists(
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
         const wait = Math.max(0, rateMs - (Date.now() - lastCall));
         if (wait > 0) await sleepFn(wait);
-        if (opts.signal?.aborted) break;
+        // Not looked up, so it must not be cached as a miss.
+        if (opts.signal?.aborted) return out;
         lastCall = Date.now();
         try {
           genre = await lookupArtistGenre(name, fetcher);
