@@ -1,5 +1,5 @@
 /* Design tokens: the single source of truth for color, on :root so the
-   exhibition and the tool share them. @theme feeds the Tailwind utilities
+   canvas and the page share them. @theme feeds the Tailwind utilities
    (bg-paper-2, text-ink-2, ...) used by the shared primitives. */
 :root {
   color-scheme: light dark;

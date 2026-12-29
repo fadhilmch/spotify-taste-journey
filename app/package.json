@@ -10,8 +10,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "build:exhibit-data": "node scripts/build-exhibit-data.mjs"
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "fflate": "^0.8.3",

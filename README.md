@@ -2,40 +2,44 @@
 
 [![CI](https://github.com/fadhilmch/spotify-taste-journey/actions/workflows/app.yml/badge.svg)](https://github.com/fadhilmch/spotify-taste-journey/actions/workflows/app.yml)
 
-Ten years of my Spotify history, drawn one play at a time.
+Explore your own Spotify history, drawn one play at a time.
 
-**[See it live](https://fadhilmch.github.io/spotify-taste-journey/)**
+**[Open the tool](https://fadhilmch.github.io/spotify-taste-journey/)**
 
-[![Every play as a dot: date from left to right, hour of the day from top to bottom](docs/exhibition-field.png)](https://fadhilmch.github.io/spotify-taste-journey/)
+[![The first screen: the import next to a demo history, one dot per play, stacked by month](docs/first-screen.png)](https://fadhilmch.github.io/spotify-taste-journey/)
 
-Each dot is one play. As you scroll, the same dots move into months, artist seasons,
-artists, and finally my fullest year against my quietest one.
+Import the export that Spotify gives you, or open the demo. Each dot is one play. First the
+dots tell a short story, with chapters chosen from what is in your data. Then you arrange
+them yourself: by hour, month, week, length, artist or country. Your files are read in your
+browser and never uploaded.
 
-You can also
-[load your own Spotify export](https://fadhilmch.github.io/spotify-taste-journey/#tool),
-or try the tool with demo data. It tells a story from your plays with the same dots, and
-then you can arrange them yourself. Your files are read in your browser and never uploaded.
+![Every artist as a row, from the first play to the last, with one artist lit](docs/explore-lifelines.png)
 
-![The same dots grouped by artist, from most hours to fewest](docs/exhibition-artists.png)
+A few pages look closer: who was on top each year, which songs you played over and over,
+what a single day sounded like, and where your artists come from.
+
+![The most played artists of every year, with ribbons between the ranks](docs/rankings.png)
+
+The pictures show the demo, which is invented data. For dots made from a real
+history, see [how I used it](https://fadhilmch.github.io/after-work/listening/).
 
 ## Design choices
 
-- **One play, one mark.** Most listening recaps show totals. I keep every play visible, so
-  you can point at a dot in any chart and see which artist it was and when it ended.
-- **The same dots in every chapter.** They move instead of being replaced, so you can see
-  that a stack of months and a field of hours are the same data.
-- **Position carries the data, colour only points.** One highlight colour marks what the
-  text is about. A second one appears only when a chart needs a comparison.
-- **Numbers come from the data.** The numbers in the text are computed from the same file
-  as the dots.
+- **One play, one mark.** Most listening recaps show totals. Here every play stays visible,
+  and you can point at a dot to see the song, the artist and the time.
+- **The same dots in every arrangement.** They move instead of being replaced, so you can
+  follow an artist from a stack of months to a line of years.
+- **Position carries the data, colour only points.** One highlight colour marks what you
+  picked. Other colours appear only when you ask for them, and always with a key.
+- **Numbers come from the data.** Every number in the text is computed from your plays. The
+  rules are on the "How this is counted" page.
 
 What the charts cannot show:
 
-- Spotify stores times in UTC and no time zone, so the hour axis is UTC.
-- The data does not say why I played something, so I do not guess.
+- An export has no time zone. You choose one zone, and it is used for all years.
+- The data does not say why you played something, so the tool does not guess.
+- An export has no genres or countries. They come from MusicBrainz, only if you turn it on.
 - A dot has the same size for a skipped song and a long one.
-- 2016 and 2026 are partial years, so they are left out when years are compared.
-- Some plays are left out by choice, so totals are lower than the full export.
 
 ## Run it locally
 
@@ -44,11 +48,6 @@ You need Node.js 22 (22.22.2 or newer) and npm:
 ```sh
 cd app && npm install && npm run dev
 ```
-
-The exhibition opens first. The tool is at `#tool`.
-
-If the files in `data/streaming-history/` change, run `npm run build:exhibit-data` in
-`app/` to rebuild the dataset behind the dots.
 
 ## Deployment
 
@@ -60,11 +59,6 @@ GitHub Pages hosts the site. A push to `master` that changes `app/` runs the
 
 - `app/`: the web app, in Vite, React and TypeScript, with no backend. Features, privacy and
   conventions are in [app/README.md](app/README.md).
-- `app/src/dots/`: the dots, as hand-written WebGL points. The exhibition and the tool share
-  them.
-- `app/src/exhibit/`: the exhibition. The story text is in `captions.ts`.
-- `data/streaming-history/`: [my source files](data/streaming-history/README.md), with
-  private fields removed.
 - `docs/musicbrainz-collection.md`: [how to collect artist countries](docs/musicbrainz-collection.md)
   for a large library.
 - `music_taste_analysis.ipynb` and `spotipy_spotify_api.ipynb`: the original 2019

@@ -25,7 +25,7 @@ async function loadStylesheet(
 }
 
 function scannedSources() {
-  const files = [path.join(SRC, 'App.tsx'), path.join(SRC, 'Tool.tsx')];
+  const files = [path.join(SRC, 'App.tsx')];
   for (const f of fs.readdirSync(path.join(SRC, 'ui'))) {
     if (f.endsWith('.tsx')) files.push(path.join(SRC, 'ui', f));
   }

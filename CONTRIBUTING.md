@@ -13,8 +13,7 @@ npm install
 npm run dev
 ```
 
-The exhibition opens first. Choose "Use your own data" (or open `#tool`), then "Open the
-demo". You can see every page of the tool this way, without a Spotify account.
+Select "Open the demo". You can see every page this way, without a Spotify account.
 
 To test with a real export, request "Extended streaming history" on Spotify's Account
 Privacy page. Then import the ZIP or its `Streaming_History_Audio*.json` files. They are
@@ -38,10 +37,8 @@ conventions in [app/README.md](app/README.md#styling-conventions).
 ## Ground rules
 
 - **Keep private data out.** Never commit credentials, `credential.json`, `.env` files or
-  your own listening export. The one exception is
-  [`data/streaming-history/`](data/streaming-history/README.md): it is the owner's history,
-  published on purpose with private fields removed. The exhibition is built from it. Please
-  do not add to it or edit it.
+  a real listening export, yours or someone else's. Tests and pictures use the demo or
+  invented data.
 - **Keep visitors' data on their device.** Sending anything to another service needs an
   explicit opt-in. The MusicBrainz section of
   [app/README.md](app/README.md#genres-and-origins-musicbrainz-opt-in) shows how the

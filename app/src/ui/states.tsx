@@ -1,3 +1,5 @@
+import { Button } from './primitives';
+
 export function LoadingState({ label }: { label: string }) {
   return (
     <div className="tj-state" role="status">
@@ -30,59 +32,3 @@ export function ErrorState({
     </div>
   );
 }
-
-import React from 'react';
-import { Button, FileInput, Kicker } from './primitives';
-import { useAppStore } from '../state/store';
-
-export function Onboarding() {
-  const loadDemo = useAppStore((s) => s.loadDemo);
-  const loadFiles = useAppStore((s) => s.loadFiles);
-  const setView = useAppStore((s) => s.setView);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  return (
-    <div className="tj-onboard">
-      <Kicker>Private: it runs in your browser</Kicker>
-      <p className="tj-onboard-title">Your own listening, told the same way.</p>
-      <p className="tj-onboard-body">
-        Open the demo, or pick your own Spotify export: the ZIP as it came, or its streaming history JSON
-        files (select them all together, they combine into one timeline). Everything is read in this tab.
-        Nothing is uploaded.
-      </p>
-      <div className="tj-onboard-actions">
-        <Button onClick={loadDemo}>Open the demo</Button>
-        <Button variant="ghost" onClick={() => inputRef.current?.click()}>
-          Import your export
-        </Button>
-        <FileInput
-          inputRef={inputRef}
-          label="Choose your Spotify export ZIP or streaming history JSON files"
-          accept=".json,.zip,application/json,application/zip"
-          onFiles={(fs) => void loadFiles(fs)}
-        />
-      </div>
-      <button type="button" className="tj-guidelink" onClick={() => setView('guide')}>
-        How to get your Spotify export
-      </button>
-      <div className="tj-onboard-views">
-        <p className="tj-onboard-views-label">What you will see</p>
-        <ul>
-          {ONBOARD_VIEWS.map(([name, line]) => (
-            <li key={name}>
-              <b>{name}</b>
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-const ONBOARD_VIEWS: Array<[string, string]> = [
-  ['Story', 'Every play as a dot, and one scroll through what stands out in them.'],
-  ['Explore', 'Arrange the same dots by hour, week, length or artist, and light up the ones you look for.'],
-  ['Close-ups', 'Yearly rankings, songs on repeat, single days, and where your artists come from.'],
-  ['Share', 'A card made of your own dots.'],
-];

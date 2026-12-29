@@ -4,7 +4,6 @@ import {
   acquaintance,
   artistBlocks,
   artistsInHalf,
-  clockSpan,
   fullYears,
   hourOf,
   playsIn,
@@ -74,7 +73,6 @@ describe('facts', () => {
     const hours = new Array<number>(24).fill(9);
     for (const h of [22, 23, 0, 1, 2]) hours[h] = 1;
     expect(quietWindow(hours)).toEqual({ start: 22, sum: 5 });
-    expect(clockSpan([21, 23, 0, 2, 0])).toEqual({ early: 21, late: 2 });
   });
 
   it('measures quiet hours on whole quarters only', () => {

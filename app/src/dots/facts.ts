@@ -156,13 +156,6 @@ export function steadiestRun(quarters: Quarter[], spread = 3) {
   return best;
 }
 
-/** The shortest stretch of the clock that holds all these hours. */
-export function clockSpan(hours: number[]): { early: number; late: number } {
-  const reach = (from: number) => Math.max(...hours.map((h) => (h - from + 24) % 24));
-  const early = hours.reduce((best, h) => (reach(h) < reach(best) ? h : best));
-  return { early, late: (early + reach(early)) % 24 };
-}
-
 /** Index of the largest value. */
 export const argMax = <T>(xs: T[], value: (x: T) => number) =>
   xs.reduce((best, x, i) => (value(x) > value(xs[best]) ? i : best), 0);

@@ -17,7 +17,7 @@
 .dot-head {
   padding: clamp(16px, 3vh, 32px) var(--dot-pad) clamp(8px, 1.5vh, 16px);
 }
-.dot-head :is(h1, h2) {
+.dot-head h2 {
   font-size: clamp(1.375rem, 3.4vw, 3rem);
   font-weight: 500;
   line-height: 1.1;
@@ -45,13 +45,8 @@
   color: var(--ink-2);
   font-size: 0.9375rem;
 }
-.dot-by strong {
-  margin-right: 0.4em;
-  color: var(--ink);
-}
 
 /* ---------- Controls ---------- */
-.dot-link,
 .dots a {
   color: var(--ink);
   font-weight: 600;
@@ -59,35 +54,8 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
-.dot-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: inherit;
-  cursor: pointer;
-}
-.dot-link:hover,
 .dots a:hover {
   color: var(--signal);
-}
-.dot-button {
-  min-height: 48px;
-  padding: 10px 22px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.dot-button:hover {
-  background: var(--signal);
-}
-.dot-button.is-large {
-  padding: 18px 32px;
-  font-size: clamp(1.125rem, 2.2vw, 1.625rem);
 }
 
 .dot-search {
@@ -395,56 +363,15 @@
   }
 }
 
-/* ---------- Loading and the end ---------- */
-.dot-wait {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 16px;
-  min-height: 60svh;
-  padding: 0 var(--dot-pad);
-  text-align: center;
-  color: var(--ink-2);
-}
-.dot-made,
+/* ---------- Tables and the end ---------- */
 .dot-end {
   padding: clamp(48px, 9vh, 96px) var(--dot-pad);
 }
-.dot-made {
-  position: relative;
-  z-index: 3;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-}
-:is(.dot-made, .dot-end) h2 {
+.dot-end h2 {
   font-size: clamp(2rem, 5vw, 4rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
-}
-.dot-made dl {
-  display: grid;
-  gap: 28px clamp(24px, 5vw, 80px);
-  margin: 32px 0;
-}
-@media (min-width: 768px) {
-  .dot-made dl {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.dot-made dt {
-  font-weight: 700;
-}
-.dot-made dd {
-  max-width: 36rem;
-  color: var(--ink-2);
-}
-.dot-made summary {
-  width: fit-content;
-  margin-top: 16px;
-  padding: 10px 0;
-  font-weight: 600;
-  cursor: pointer;
 }
 .dot-table {
   max-width: 44rem;

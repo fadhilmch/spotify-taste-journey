@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { countryForAlpha2, countryName, worldShapes } from '../data/geo';
+import { countryForAlpha2, worldShapes } from '../data/geo';
 import { DEMO_GENRES, buildDemoEvents } from '../data/demoData';
 import { lookupArtistGenre } from '../data/genreService';
 
@@ -15,7 +15,6 @@ describe('world geo', () => {
     expect(countryForAlpha2('ID')?.name).toBe('Indonesia');
     expect(countryForAlpha2(null)).toBeNull();
     expect(countryForAlpha2('XX')).toBeNull();
-    expect(countryName('SE')).toBe('Sweden');
   });
 
   it('centroids stay inside the map viewBox', () => {
