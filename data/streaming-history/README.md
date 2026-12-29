@@ -14,7 +14,7 @@ All other fields were removed before committing, such as IP address and device. 
 are left out by choice, so totals are lower than the full export. The original export is not
 part of this repository.
 
-The files hold 165,687 rows. The exhibition shows 161,399 dots, because it skips rows with no
+The files hold 165,656 rows. The exhibition shows 161,376 dots, because it skips rows with no
 playing time and counts exact duplicates once.
 
 After changing these files, run `npm run build:exhibit-data` in `app/`. It writes the time,
