@@ -81,8 +81,8 @@ export function Onboarding() {
 }
 
 const ONBOARD_VIEWS: Array<[string, string]> = [
-  ['Story', 'One scroll through your years: who led, who came back, how you listen.'],
-  ['Month by month', 'Hours per month and the artists who topped each one.'],
-  ['Habits', 'Hours of the day year by year, weekdays, new names and skips.'],
-  ['Origins and genres', 'Where your artists come from and what they play, if you turn the lookup on.'],
+  ['Story', 'Every play as a dot, and one scroll through what stands out in them.'],
+  ['Explore', 'Arrange the same dots by hour, week, length or artist, and light up the ones you look for.'],
+  ['Close-ups', 'Yearly rankings, songs on repeat, single days, and where your artists come from.'],
+  ['Share', 'A card made of your own dots.'],
 ];

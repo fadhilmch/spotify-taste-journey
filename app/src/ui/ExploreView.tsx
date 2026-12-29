@@ -140,7 +140,6 @@ export function ExploreView({ facts }: { facts: Facts }) {
             ))}
           </select>
         </label>
-        <ZoneSelect />
       </div>
       {painted.key.length > 0 && (
         <ColourKey entries={painted.key} on={light.key} onPick={(key) => setLook({ key })} />
@@ -183,6 +182,7 @@ export function ExploreView({ facts }: { facts: Facts }) {
         onChange={(p) => setLook({ period: p && periodOf(facts, p) })}
       />
 
+      <ZoneSelect />
       {layout && <NumbersTable facts={facts} layout={layout} />}
       {(!hasMap || !hasGenres) && (
         <p className="tj-note">

@@ -100,6 +100,9 @@
   width: min(320px, calc(100% - var(--dot-pad) * 2));
 }
 @media (max-width: 599px) {
+  .dot-search {
+    width: 100%;
+  }
   .dot-story .dot-search {
     width: auto;
     left: var(--dot-pad);

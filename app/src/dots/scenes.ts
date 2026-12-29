@@ -227,6 +227,8 @@ const liftedScene: Draw = (f, scene, frame, selected) => {
       ? []
       : spellsIn(hours)
           .slice(0, 2)
+          // A second stretch is named only when it stands out next to the first.
+          .filter((s, _, [first]) => s.hours >= first.hours / 4)
           .map((s) => ({
             m: s.peak,
             text: `${monthRange(all[s.from], all[s.to], shortMonth)}: ${plural(s.hours, 'hour')}`,

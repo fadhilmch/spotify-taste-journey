@@ -117,6 +117,9 @@ const Backdrop = React.memo(function Backdrop({ layout: { plot, yTicks, spans, l
 /** The tone colours of the current theme, as numbers a canvas can use. */
 export function readPalette(el: Element): Palette {
   const probe = el.ownerDocument.createElement('span');
+  // The reduced-motion rule in components.css gives everything a tiny transition, and mid-transition a colour
+  // still reads as the one before it.
+  probe.style.setProperty('transition', 'none', 'important');
   el.append(probe);
   const rgb = (color: string) => {
     probe.style.color = color;

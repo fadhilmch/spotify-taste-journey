@@ -29,9 +29,7 @@ export function SourceBar() {
         />
       </div>
       {source === 'demo' && (
-        <p className="tj-srcnote">
-          Everything below runs on invented demo data in the shape of a real Spotify export.
-        </p>
+        <p className="tj-srcnote">Invented demo data, in the shape of a real Spotify export.</p>
       )}
     </div>
   );

@@ -13,7 +13,8 @@ artists, and finally my fullest year against my quietest one.
 
 You can also
 [load your own Spotify export](https://fadhilmch.github.io/spotify-taste-journey/#tool),
-or try the tool with demo data. Your files are read in your browser and never uploaded.
+or try the tool with demo data. It tells a story from your plays with the same dots, and
+then you can arrange them yourself. Your files are read in your browser and never uploaded.
 
 ![The same dots grouped by artist, from most hours to fewest](docs/exhibition-artists.png)
 
@@ -34,7 +35,6 @@ What the charts cannot show:
 - The data does not say why I played something, so I do not guess.
 - A dot has the same size for a skipped song and a long one.
 - 2016 and 2026 are partial years, so they are left out when years are compared.
-- Some plays are left out by choice, so totals are lower than the full export.
 
 ## Run it locally
 
@@ -59,8 +59,9 @@ GitHub Pages hosts the site. A push to `master` that changes `app/` runs the
 
 - `app/`: the web app, in Vite, React and TypeScript, with no backend. Features, privacy and
   conventions are in [app/README.md](app/README.md).
-- `app/src/exhibit/`: the exhibition, with hand-written WebGL points. The story text is in
-  `captions.ts`.
+- `app/src/dots/`: the dots, as hand-written WebGL points. The exhibition and the tool share
+  them.
+- `app/src/exhibit/`: the exhibition. The story text is in `captions.ts`.
 - `data/streaming-history/`: [my source files](data/streaming-history/README.md), with
   private fields removed.
 - `docs/musicbrainz-collection.md`: [how to collect artist countries](docs/musicbrainz-collection.md)

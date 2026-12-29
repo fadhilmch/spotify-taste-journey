@@ -20,7 +20,7 @@ export function DataMeta() {
   const summary = [
     `${parseInfo.eventCount.toLocaleString()} plays`,
     parseInfo.firstTs && parseInfo.lastTs
-      ? `${coverageLabel(parseInfo.firstTs)} to ${coverageLabel(parseInfo.lastTs)}`
+      ? [...new Set([coverageLabel(parseInfo.firstTs), coverageLabel(parseInfo.lastTs)])].join(' to ')
       : null,
     'read in this tab, never uploaded',
   ]

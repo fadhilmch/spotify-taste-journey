@@ -171,7 +171,7 @@ export function madeOf(f: Facts): Array<{ title: string; text: string }> {
       title: 'What is counted',
       text:
         'The source is my extended streaming history from Spotify: time, length and artist of each music play. ' +
-        'Some plays are left out by choice, so totals are lower than the full export. The numbers in the text are computed from the same file as the dots.',
+        'The numbers in the text are computed from the same file as the dots.',
     },
     {
       title: 'How it is drawn',

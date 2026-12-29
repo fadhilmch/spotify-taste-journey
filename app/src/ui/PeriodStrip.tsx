@@ -2,6 +2,7 @@ import React from 'react';
 import { monthName, monthRange, playsIn, plural, type Facts } from '../dots/facts';
 import { timeTicks } from '../dots/layouts';
 import { Chip } from './primitives';
+import { useSize } from './useSize';
 
 type Period = readonly [number, number] | null;
 
@@ -25,7 +26,7 @@ export function PeriodStrip({
 }) {
   const { months } = facts;
   const last = months.length - 1;
-  const strip = React.useRef<HTMLDivElement>(null);
+  const [strip, { w }] = useSize<HTMLDivElement>({ w: 640, h: 56 });
   /** The stretch while it is being dragged; the page follows when the pointer lets go. */
   const [draft, setDraft] = React.useState<{ anchor: number; to: number } | null>(null);
   if (last < 1) return null;
@@ -43,7 +44,7 @@ export function PeriodStrip({
   const ticks = timeTicks(
     start(0),
     Date.UTC(months[last].year, months[last].month + 1, 1) / 1000,
-    640,
+    w,
     'month',
   );
 

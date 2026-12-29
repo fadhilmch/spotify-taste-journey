@@ -10,22 +10,31 @@ A static site with two screens:
 `src/App.tsx` picks the screen from the URL hash and loads only that one. Both can be linked, and the
 browser's back button works.
 
+## The dots
+
+One dot is one play, on both screens. The dots are WebGL2 points, with a plain canvas when WebGL is
+missing. The axes and labels are SVG and HTML.
+
+| File in `src/dots/` | What it does                                                      |
+| ------------------- | ----------------------------------------------------------------- |
+| `plays.ts`          | Packs a history into columns, one entry per play                  |
+| `facts.ts`          | The numbers: months, artists, quiet hours, stretches of listening |
+| `layouts.ts`        | Where each dot goes in the seven arrangements                     |
+| `scenes.ts`         | The same arrangements with what a story chapter points at         |
+| `paint.ts`          | What the colours mean and which dots are lit                      |
+| `renderer.ts`       | Draws and moves the dots                                          |
+| `DotStage.tsx`      | The chart area, with pointing at dots and the keyboard path       |
+| `DotStory.tsx`      | Chapters that scroll past while the dots move                     |
+| `ArtistSearch.tsx`  | The "Find an artist" field                                        |
+
+To add an arrangement, write a function in `layouts.ts` that gives every play a position, add it to
+`ARRANGE`, and give it a question in `src/ui/ExploreView.tsx`. The tests in `src/test/layouts.test.ts`
+then run it on histories from 1 to 300,000 plays.
+
 ## The exhibition
 
-One dot is one play. The dots are WebGL2 points, and the axes and labels are SVG.
-
-| File in `src/exhibit/` | What it does                                                        |
-| ---------------------- | ------------------------------------------------------------------- |
-| `Exhibit.tsx`          | The page: header, scrolling story and method notes                  |
-| `Stage.tsx`            | The chart area, with pointing at dots                               |
-| `ArtistSearch.tsx`     | The "Find an artist" field                                          |
-| `captions.ts`          | All the text. Edit the sentences here; numbers come from `facts.ts` |
-| `facts.ts`             | The numbers, computed from the plays                                |
-| `layouts.ts`           | Where each dot goes in each chapter                                 |
-| `renderer.ts`          | Draws the dots                                                      |
-| `plays.ts`             | Loads the dataset                                                   |
-
-The dataset is `public/exhibit/plays.bin` and `meta.json`: the time, duration and artist of each play.
+`src/exhibit/` holds the page, its text (`captions.ts`) and the loader for its dataset. The dataset is
+`public/exhibit/plays.bin` and `meta.json`: the time, duration and artist of each play.
 `npm run build:exhibit-data` rebuilds both from `../data/streaming-history/`.
 
 ## The tool
@@ -36,18 +45,24 @@ It opens with two choices, a demo or your export:
 - Your export: the ZIP from Spotify, or its streaming history JSON files. The files are read in your
   browser and never uploaded. There is no server and no tracking.
 
-The sections are:
+Each view answers one question:
 
-- Story: one scroll through the history in three acts (who you were, how you listen, where it comes
-  from). Titles are built from the data and never give a reason. "Play story" scrolls for you.
-- Explore: three pages.
-  - Month by month: hours per month, the top artists of a month, and who led each stretch.
-  - Habits: hours of the day per year, weekdays, discoveries, skips and sessions. It always covers the
-    full history.
-  - Origins and genres: a world map of artist countries and the genre mix over time.
-- Library: ranked artists and tracks, with details per artist.
-- Share: a PNG card drawn on your device. You pick what it shows.
-- About: how to get your export, and every counting rule in one place.
+| View               | Question                                      | Form                                                             |
+| ------------------ | --------------------------------------------- | ---------------------------------------------------------------- |
+| Story              | What stands out in my history?                | The dots, in up to 14 chapters that are chosen by rules          |
+| Explore            | What do I see when I arrange my plays?        | The dots by hour, month, week, length, artist, lifeline, country |
+| Rankings           | Who was on top, year by year?                 | Ribbons between ranks, as thick as the hours                     |
+| On repeat          | Which songs did I play over and over?         | Dots per day, lined up on each song's busiest week               |
+| Single days        | What did one day sound like?                  | Every play on the clock, an hour per line                        |
+| Origins and genres | Where are my artists from, which genres came? | Dots on a map, and one row of shares per genre                   |
+| Library            | What did I play most?                         | A ranked list with bars                                          |
+| Share              | Can I show this to someone?                   | A PNG card drawn from the dots                                   |
+
+In Explore, the lit artist, the period and the colour stay when the arrangement changes. Colour can show
+how a play ended, whether the artist was new, or the genre. A mode is offered only when the data has it.
+
+The story's rules are in `src/story/chapters.ts`. `RULES` lists every threshold, the method page prints
+the same values, and a chapter that does not fit the data is left out. Titles never give a reason.
 
 ### Leaving plays out
 
@@ -61,10 +76,9 @@ The word lists and the matching rules are in `src/data/cleanup.ts`.
 
 ### Time zones
 
-An export stores UTC and no time zone. The tool reads hours, weekdays and active days in one zone for
-all years: the browser's, unless you pick another. Each year is its own row, so hours are never
-averaged into one clock. Months and years are UTC calendar months. The conversion is in
-`src/data/zone.ts`. The exhibition always uses UTC.
+An export stores UTC and no time zone. The tool reads every hour, day, month and year in one zone: the
+browser's, unless you pick another. The demo starts in UTC. The conversion is in `src/data/zone.ts`. The
+exhibition always uses UTC.
 
 ## Privacy
 
@@ -88,7 +102,7 @@ GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=5
 - Matching: a result is accepted only if it scores 100, its name or an alias equals the artist name, and
   no other result also scores 100. Case, spacing and curly apostrophes are ignored. This is a name match,
   so an artist with the same name can still be wrong.
-- No match: the artist stays Uncategorized and off the map. An artist with a country but no usable
+- No match: the artist has no known genre and stays off the map. An artist with a country but no usable
   genre tags keeps the country.
 - Pace: about one request per second, the MusicBrainz limit. Results appear while the lookup runs. They
   are cached in IndexedDB, misses included, so a second visit does not ask again.
@@ -112,8 +126,7 @@ GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=5
 - zustand for the tool's state.
 - A Web Worker (`src/workers/parseWorker.ts`) parses exports, so the page stays responsive.
 - Tailwind CSS v4 for the shared controls, plain CSS for the charts.
-- Charts are hand-written: WebGL for the exhibition, SVG and HTML for the tool. There is no chart
-  library.
+- Charts are hand-written: WebGL for the dots, SVG and HTML for the rest. There is no chart library.
 - The world map shapes are in `src/data/worldData.ts`, generated from Natural Earth 110m by
   `scripts/gen-world.mjs`. The map needs no map service.
 - Plus Jakarta Sans is embedded in `src/fonts.css` (OFL license), so there is no font request.
@@ -131,7 +144,7 @@ The CSS is in `src/styles/`:
   Tailwind utilities.
 - `base.css`: document base.
 - `components.css`: the tool's own CSS (shell, charts, animations).
-- `exhibit.css`: the exhibition.
+- `dots.css`: the dots and the scrolling story, on both screens.
 
 When you edit styles:
 
@@ -145,8 +158,8 @@ When you edit styles:
 - Never attach a class to a template interpolation (`py-[18px]${...}`). The Tailwind scanner drops it
   without a warning. `src/test/generatedCss.test.ts` checks for this, so add new important utilities to its
   list.
-- The tool's breakpoints are 860px (the story chart moves above the text) and 640px (the side navigation
-  becomes a top bar). The exhibition has its own in `exhibit.css`.
+- The story puts its text beside the chart from 1000px (`WIDE` in `scenes.ts` and `dots.css`). The tool's
+  other pages change at 640px.
 
 ## Development
 

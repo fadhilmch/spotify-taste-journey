@@ -148,53 +148,55 @@ export function DaysView({ facts }: { facts: Facts }) {
           </li>
         )}
       </ul>
-      <div className="tj-day" ref={box}>
-        {rows.map((r, k) =>
-          'quiet' in r ? (
-            <p key={k} className="tj-day-quiet">
-              {hoursText((r.quiet * span) / 3600)} without a play
-            </p>
-          ) : (
-            <div key={k} className="tj-day-row">
-              <span aria-hidden="true">{hhmm(r.from)}</span>
-              <div>
-                {r.blocks.map((b, j) => {
-                  const i = b.play;
-                  const width = (b.b - b.a) * plotW;
-                  const name = plays.tracks[plays.track[i]]?.name ?? plays.artists[plays.artist[i]];
-                  const first = b.start >= r.from;
-                  return (
-                    <button
-                      key={j}
-                      type="button"
-                      data-play={first ? i : undefined}
-                      className={'tj-day-play' + (i === shown ? ' is-on' : '')}
-                      style={{
-                        left: `${b.a * 100}%`,
-                        width: `max(2px, calc(${(b.b - b.a) * 100}% - 1px))`,
-                        borderTopColor: colorOf(plays.artist[i]),
-                      }}
-                      tabIndex={first && i === (shown ?? day.from) ? 0 : -1}
-                      aria-hidden={!first || undefined}
-                      aria-label={`${hhmm(b.start)}, ${playLines(facts, i).join(', ')}`}
-                      onClick={() => setPicked(i)}
-                      onPointerEnter={(e) => e.pointerType === 'mouse' && setPicked(i)}
-                      onKeyDown={(e) => step(e, i)}
-                    >
-                      {width > 56 && <span>{name}</span>}
-                    </button>
-                  );
-                })}
+      <div>
+        <div className="tj-day" ref={box}>
+          {rows.map((r, k) =>
+            'quiet' in r ? (
+              <p key={k} className="tj-day-quiet">
+                {hoursText((r.quiet * span) / 3600)} without a play
+              </p>
+            ) : (
+              <div key={k} className="tj-day-row">
+                <span aria-hidden="true">{hhmm(r.from)}</span>
+                <div>
+                  {r.blocks.map((b, j) => {
+                    const i = b.play;
+                    const width = (b.b - b.a) * plotW;
+                    const name = plays.tracks[plays.track[i]]?.name ?? plays.artists[plays.artist[i]];
+                    const first = b.start >= r.from;
+                    return (
+                      <button
+                        key={j}
+                        type="button"
+                        data-play={first ? i : undefined}
+                        className={'tj-day-play' + (i === shown ? ' is-on' : '')}
+                        style={{
+                          left: `${b.a * 100}%`,
+                          width: `max(2px, calc(${(b.b - b.a) * 100}% - 1px))`,
+                          borderTopColor: colorOf(plays.artist[i]),
+                        }}
+                        tabIndex={first && i === (shown ?? day.from) ? 0 : -1}
+                        aria-hidden={!first || undefined}
+                        aria-label={`${hhmm(b.start)}, ${playLines(facts, i).join(', ')}`}
+                        onClick={() => setPicked(i)}
+                        onPointerEnter={(e) => e.pointerType === 'mouse' && setPicked(i)}
+                        onKeyDown={(e) => step(e, i)}
+                      >
+                        {width > 56 && <span>{name}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ),
-        )}
+            ),
+          )}
+        </div>
+        <p className="tj-day-now" aria-live="polite">
+          {shown === null
+            ? 'Point at a block, or use the arrow keys, to see what it was.'
+            : playLines(facts, shown).join('. ')}
+        </p>
       </div>
-      <p className="tj-day-now" aria-live="polite">
-        {shown === null
-          ? 'Point at a block, or use the arrow keys, to see what it was.'
-          : playLines(facts, shown).join('. ')}
-      </p>
       <p className="tj-note">
         An export records when a play ended and how long it lasted. The start is worked out from the two.
       </p>

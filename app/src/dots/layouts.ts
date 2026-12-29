@@ -512,6 +512,8 @@ export function artists(f: Facts, frame: Frame, tone: Uint8Array): Layout {
           x += slot;
           rowH = Math.max(rowH, d);
         }
+        // One disc left over from the top artists looks like a rank of its own: go a size smaller.
+        if (b === 0 && rowStart > 0 && a === rowStart + 1 && a === block.to) return Infinity;
         for (let k = rowStart; k < a; k++) {
           cy[k] = y + rowH / 2;
           if (k < named) nameY[k] = y + rowH + 2;
@@ -574,6 +576,8 @@ export function lifelineArtists(f: Facts, rows: number): number[] {
   return out.sort((a, b) => f.firstPlay[a] - f.firstPlay[b]);
 }
 
+const STRIP_COL = 6;
+
 export function lifelines(f: Facts, frame: Frame, tone: Uint8Array): Layout {
   const { plot, dpr, narrow } = frame;
   const out = blank(f, frame, tone);
@@ -621,16 +625,16 @@ export function lifelines(f: Facts, frame: Frame, tone: Uint8Array): Layout {
   }));
 
   const floor = plot.y + plot.h;
-  const strip = monthColumns(f, box, dpr);
   const others = f.artistPlays.length - picks.length;
   if (others > 0) {
     pile(out, {
       dpr,
-      columns: f.months.length,
-      col: (i) => (rowOf[plays.artist[i]] < 0 ? f.monthOf[i] : -1),
-      colW: strip.colW,
+      // Columns of equal time under the same axis, also in a history of a few days.
+      columns: Math.floor(box.w / STRIP_COL) + 1,
+      col: (i) => (rowOf[plays.artist[i]] < 0 ? Math.floor((x(plays.local[i]) - box.x) / STRIP_COL) : -1),
+      colW: STRIP_COL - 1,
       h: stripH,
-      x: strip.x,
+      x: (k) => box.x + k * STRIP_COL,
       base: () => floor,
     });
     out.notes.push({

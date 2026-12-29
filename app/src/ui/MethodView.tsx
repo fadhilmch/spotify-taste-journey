@@ -88,7 +88,7 @@ export function MethodView() {
             ],
             [
               'Return',
-              `Two such stretches of ${RULES.returnHours} hours or more, with at least ${RULES.returnGap} months between them.`,
+              `Two such stretches of ${RULES.returnHours} hours or more, the smaller at least ${pct(RULES.returnShare)} of the larger, with ${RULES.returnGap} months or more between them.`,
             ],
             ['One track', `At least ${RULES.repeatPlays} plays within any ${REPEAT_DAYS} days in a row.`],
             [

@@ -17,9 +17,10 @@ const BAR = 24;
 export function RanksView({ facts }: { facts: Facts }) {
   const [box, { w }] = useSize<HTMLDivElement>({ w: 1000, h: 480 });
   const turned = w < TURN;
-  const top = turned ? (w < 480 ? 3 : 5) : 8;
-  const data = React.useMemo(() => ranking(facts, top), [facts, top]);
+  const room = turned ? (w < 480 ? 3 : 5) : 8;
+  const data = React.useMemo(() => ranking(facts, room), [facts, room]);
   const { columns, unit } = data;
+  const top = Math.max(...columns.map((c) => c.ranks.length));
   const { artists } = facts.plays;
   const explore = useAppStore((s) => s.explore);
 
@@ -74,8 +75,9 @@ export function RanksView({ facts }: { facts: Facts }) {
           Who was on top, {unit} by {unit}?
         </h2>
         <p>
-          The {top} most played artists of every {unit}, first place {turned ? 'on the left' : 'at the top'}.
-          A thicker ribbon means more hours. A ribbon ends when the artist leaves the top {top}.
+          The {top === 1 ? 'most played artist' : `${top} most played artists`} of every {unit}, first place{' '}
+          {turned ? 'on the left' : 'at the top'}. A thicker ribbon means more hours. A ribbon ends when the
+          artist leaves the top {top}.
         </p>
       </header>
       <p className="tj-lead" role="status">

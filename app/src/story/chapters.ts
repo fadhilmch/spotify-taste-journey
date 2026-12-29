@@ -50,8 +50,9 @@ export const RULES = {
   seasonHours: 10,
   seasonShare: 0.5,
   seasons: 2,
-  /** A return: two stretches of this many hours with this many months between. */
+  /** A return: two stretches of this many hours, the smaller with this share of the larger, and this many months between. */
   returnHours: 8,
+  returnShare: 0.25,
   returnGap: 6,
   /** Plays of one track in seven days. */
   repeatPlays: 15,
@@ -169,7 +170,7 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
       title: `${hoursText(f.artistHours[0])}, more than any other artist`,
       body: [
         `That is ${pct(f.artistHours[0] / f.hours)} of all your listening.` +
-          (best && best.hours >= 0.25 * f.artistHours[0]
+          (best && best.hours >= 0.25 * f.artistHours[0] && best.hours < 0.95 * f.artistHours[0]
             ? ` ${pct(best.hours / f.artistHours[0])} of it falls in one stretch, ${range(best)}.`
             : ` The first play is on ${dayText(local[f.firstPlay[0]])}, the last on ${dayText(local[f.lastPlay[0]])}.`),
         lifted,
@@ -183,7 +184,9 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
   const comeback = others
     .flatMap(({ a, found }) => {
       const [early, late] = found.slice(0, 2).sort((x, y) => x.from - y.from);
-      return late && late.from - early.to - 1 >= RULES.returnGap
+      return late &&
+        late.from - early.to - 1 >= RULES.returnGap &&
+        found[1].hours >= RULES.returnShare * found[0].hours
         ? [{ a, early, late, least: Math.min(early.hours, late.hours) }]
         : [];
     })
@@ -254,7 +257,7 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
       figure: `${rows.filter((a) => still[a]).length} of ${rows.length}`,
       title: 'of your most played artists had a play in the last 12 months',
       body: [
-        'Each row is one artist, and the first you found is at the top. The line runs from the first play to the last.',
+        'Each row is one artist, and the first you found is at the top. The line runs from the first play to the last. The chart has as many of them as fit.',
         'A row gets thicker where the plays are denser. An empty stretch means no plays.',
       ],
     });
