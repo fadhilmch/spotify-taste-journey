@@ -25,6 +25,8 @@
 }
 .dot-count {
   display: block;
+  /* Its line box is shorter than its glyphs' box, which would cover the controls above. */
+  pointer-events: none;
   padding-bottom: 0.17em;
   font-size: clamp(5rem, min(21vw, 27vh), 17rem);
   font-weight: 800;

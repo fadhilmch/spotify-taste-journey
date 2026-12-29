@@ -267,6 +267,7 @@ export const monthRange = (a: Month, b: Month, name = monthName) => {
 };
 export const num = (n: number) => Math.round(n).toLocaleString('en-US');
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const share = (x: number) => (x > 0 && x < 0.01 ? 'under 1%' : pct(x));
 export const clock = (h: number) => `${String(h).padStart(2, '0')}:00`;
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 /** Whole hours, or minutes below one hour. */

@@ -31,6 +31,7 @@ export interface Paint {
 }
 
 export const UNCATEGORIZED = 'No genre known';
+export const ENDING_UNKNOWN = 'Ending not recorded';
 const OTHER_TONE = TONE.slots + GENRES.length;
 
 /** The kind of every play in a colour mode, and the colour of each kind. */
@@ -42,7 +43,7 @@ function kinds(
   const { plays } = f;
   if (colour === 'ending') {
     // END: unknown, forward, finished, other.
-    const ids = ['Ending not recorded', 'Forward button', 'Played to the end', 'Ended another way'];
+    const ids = [ENDING_UNKNOWN, 'Forward button', 'Played to the end', 'Ended another way'];
     const tones: number[] = [];
     tones[END.unknown] = OTHER_TONE;
     tones[END.forward] = TONE.hot;

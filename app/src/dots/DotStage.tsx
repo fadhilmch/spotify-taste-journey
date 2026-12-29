@@ -54,7 +54,8 @@ export function DotStage({
       {size && layout && (
         <>
           <Backdrop layout={layout} />
-          <Dots layout={layout} size={size} pace={pace} />
+          {/* The buffers are made for one number of plays, so another history starts a new canvas. */}
+          <Dots key={layout.tone.length} layout={layout} size={size} pace={pace} />
           <Labels layout={layout} size={size} />
           <Readout facts={facts} layout={layout} size={size} {...readout} />
         </>

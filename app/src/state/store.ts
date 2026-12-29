@@ -17,14 +17,15 @@ export type MatchState = 'idle' | 'matching' | 'done' | 'error';
 /** What the person has set up in Explore. Names and month keys, so it survives a new time zone or a cleanup. */
 export interface Look {
   arrangement: Arrangement;
-  colour: Colour;
+  /** Null until the person chooses one; Explore then picks by what is lit. */
+  colour: Colour | null;
   artist: string | null;
   /** First and last month, YYYY-MM. */
   period: readonly [string, string] | null;
   /** One entry of the colour key. */
   key: string | null;
 }
-const FIRST_LOOK: Look = { arrangement: 'field', colour: 'none', artist: null, period: null, key: null };
+const FIRST_LOOK: Look = { arrangement: 'field', colour: null, artist: null, period: null, key: null };
 
 interface AppState {
   source: Source;
@@ -275,11 +276,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const found = await matchArtists(names, {
         signal: controller.signal,
-        onProgress: (done, total, name, match) => {
+        onProgress: (done, total, found) => {
           if (controller.signal.aborted) return;
           set((s) => ({
             matchProgress: { done, total },
-            genres: match ? { ...s.genres, [name]: match } : s.genres,
+            genres: Object.keys(found).length ? { ...s.genres, ...found } : s.genres,
           }));
         },
       });

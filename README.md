@@ -35,6 +35,7 @@ What the charts cannot show:
 - The data does not say why I played something, so I do not guess.
 - A dot has the same size for a skipped song and a long one.
 - 2016 and 2026 are partial years, so they are left out when years are compared.
+- Some plays are left out by choice, so totals are lower than the full export.
 
 ## Run it locally
 

@@ -160,7 +160,7 @@ export default function Tool({ onClose }: { onClose: () => void }) {
         {ready && !cleaning && view === 'guide' && <GuideView />}
         {ready && !cleaning && view === 'method' && <MethodView />}
         {ready && !cleaning && !isStatic && !facts && <Onboarding />}
-        {ready && !cleaning && facts && Page && <Page key={view} facts={facts} />}
+        {ready && !cleaning && facts && Page && <Page key={`${source} ${view}`} facts={facts} />}
       </main>
     </div>
   );

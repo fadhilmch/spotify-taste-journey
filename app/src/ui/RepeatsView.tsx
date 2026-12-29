@@ -68,9 +68,9 @@ export function RepeatsView({ facts }: { facts: Facts }) {
       <header className="tj-ask">
         <h2>Which songs did you play over and over?</h2>
         <p>
-          The {rows.length} tracks with the most plays in any {REPEAT_DAYS} days, oldest first. Every dot is
-          one play, stacked by day. The rows are lined up on the first day of that week, so you can see what
-          came before it and how long it went on.
+          The {rows.length} tracks with the most plays in {REPEAT_DAYS} days in a row, oldest first. Every dot
+          is one play, stacked by day. The rows are lined up on the first day of that week, so you can see
+          what came before it and how long it went on.
         </p>
       </header>
       <ol className="tj-repeats">

@@ -114,7 +114,9 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
       body: [
         `For each full quarter, the band marks the ${WINDOW_HOURS} hours in a row with the fewest plays.`,
         `From ${quarter(run.from)} to ${quarter(run.to)} it ${from === to ? `always starts at ${from}` : `always starts between ${from} and ${to}`}.` +
-          (inRun.length < quarters.length ? ' In the other quarters it starts further away.' : ''),
+          (inRun.length < quarters.length
+            ? ` That run covers ${inRun.length} of your ${quarters.length} full quarters.`
+            : ''),
       ],
     });
   }
@@ -153,7 +155,7 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
         'The same dots, stacked by month. Height is the number of plays.',
         biggest === longest
           ? `It is also the month with the most time, ${hoursText(biggest.hours)}. ${artists[biggest.top]} had the most of it.`
-          : `By time the biggest is ${monthName(longest)}, with ${hoursText(longest.hours)} against ${hoursText(biggest.hours)}. It has fewer plays, but they ran longer.`,
+          : `By time the biggest is ${monthName(longest)}, with ${hoursText(longest.hours)} against ${hoursText(biggest.hours)}. ${playsIn(longest) === playsIn(biggest) ? 'Both have the same number of plays, but these ran longer.' : 'It has fewer plays, but they ran longer.'}`,
       ],
     });
   }
@@ -239,7 +241,7 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
       figure: `${loop.count} times`,
       title: `${quote(name)} in ${REPEAT_DAYS} days`,
       body: [
-        `By ${artists[artist]}, from ${dayText(local[loop.from])}. No other track has more plays in any ${REPEAT_DAYS} days.`,
+        `By ${artists[artist]}, from ${dayText(local[loop.from])}. No other track has more plays in ${REPEAT_DAYS} days in a row.`,
         `You have played it ${num(loop.plays.length)} times in all.` +
           (loop.count / loop.plays.length >= 0.1
             ? ` ${pct(loop.count / loop.plays.length)} of them fall in that one week.`
@@ -294,9 +296,12 @@ export function storyChapters(f: Facts, homes?: Homes): Chapter[] {
     out.push({
       scene: { kind: 'length' },
       figure: pct(forward.share),
-      title: 'of your plays ended on the forward button',
+      title: `of ${forward.known < count ? 'the plays with a recorded ending' : 'your plays'} ended on the forward button`,
       body: [
-        'The dots are sorted by how long each play lasted, in steps of ten seconds. The shortest are on the left.',
+        'The dots are sorted by how long each play lasted, in steps of ten seconds. The shortest are on the left.' +
+          (forward.known < count
+            ? ` ${num(forward.known)} of your ${num(count)} plays have a recorded ending.`
+            : ''),
         byYear.length >= 2 && pct(high.share) !== pct(low.share)
           ? `Of your full years, ${high.year} has the highest share, ${pct(high.share)}, and ${low.year} the lowest, ${pct(low.share)}.`
           : 'A play counts when the export says that it ended on the forward button, even near the end of a song.',

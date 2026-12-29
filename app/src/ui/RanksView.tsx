@@ -1,5 +1,5 @@
 import React from 'react';
-import { hoursText, num, type Facts } from '../dots/facts';
+import { hoursText, type Facts } from '../dots/facts';
 import { placesOf, ranking, type Ranking } from '../data/ranks';
 import { useAppStore } from '../state/store';
 import { Button } from './primitives';
@@ -30,16 +30,20 @@ export function RanksView({ facts }: { facts: Facts }) {
     for (const c of columns) for (const r of c.ranks) seen.set(r.artist, (seen.get(r.artist) ?? 0) + 1);
     return [...seen].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 0;
   }, [columns]);
-  const [picked, setPicked] = React.useState<number | null>(null);
+  // Kept by name, and only while the artist has a place in the chart: a narrow screen shows fewer ranks.
+  const [picked, setPicked] = React.useState<string | null>(null);
   const [hover, setHover] = React.useState<number | null>(null);
-  const chosen = picked ?? steady;
+  const ranked = (a: number) => columns.some((c) => c.ranks.some((r) => r.artist === a));
+  const wanted = picked === null ? -1 : artists.indexOf(picked);
+  const chosen = ranked(wanted) ? wanted : steady;
   const on = hover ?? chosen;
-  const [focus, setFocus] = React.useState<readonly [number, number]>([0, 0]);
+  const [moved, setFocus] = React.useState<readonly [number, number]>([0, 0]);
+  const focus = columns[moved[0]]?.ranks[moved[1]] ? moved : [columns.findIndex((c) => c.ranks.length), 0];
 
   const places = placesOf(data, chosen);
   const n = columns.length;
   const most = Math.max(...columns.flatMap((c) => c.ranks.map((r) => r.hours)));
-  const rowH = turned ? 76 : 68;
+  const rowH = turned ? 76 : 60;
   const head = turned ? 24 : 44;
   const side = turned ? 52 : 34;
   const along = turned ? rowH : (w - side) / n;
@@ -134,7 +138,7 @@ export function RanksView({ facts }: { facts: Facts }) {
                 aria-pressed={r.artist === chosen}
                 aria-label={`${c.label}, ${nth(r.rank)}: ${artists[r.artist]}, ${hoursText(r.hours)}`}
                 title={`${artists[r.artist]}, ${hoursText(r.hours)}`}
-                onClick={() => setPicked(r.artist)}
+                onClick={() => setPicked(artists[r.artist])}
                 onFocus={() => setFocus([k, i])}
                 onKeyDown={(e) => move(e, k, i)}
                 onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(r.artist)}
@@ -220,7 +224,7 @@ function RanksTable({ data, artists, top }: { data: Ranking; artists: string[]; 
                 <th scope="row">{k + 1}</th>
                 {data.columns.map((c) => (
                   <td key={c.label}>
-                    {c.ranks[k] ? `${artists[c.ranks[k].artist]}, ${num(c.ranks[k].hours)} h` : ''}
+                    {c.ranks[k] ? `${artists[c.ranks[k].artist]}, ${hoursText(c.ranks[k].hours)}` : ''}
                   </td>
                 ))}
               </tr>

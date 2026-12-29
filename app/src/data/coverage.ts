@@ -3,13 +3,14 @@
  * when a thin package makes the timeline shorter than the real history.
  */
 
+import { localIn, tsMs } from './zone';
+
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "2016-06-21..." -> "Jun 2016" */
-export function coverageLabel(ts: string): string {
-  const y = Number(ts.slice(0, 4));
-  const m = Number(ts.slice(5, 7));
-  return `${MONTH_NAMES[m - 1] ?? ''} ${y}`.trim();
+/** The month a timestamp falls in on the clock of `zone`, as "Jun 2016". */
+export function coverageLabel(ts: string, zone: string): string {
+  const d = new Date(localIn(zone)(tsMs(ts)));
+  return `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 /** Inclusive month count between two ISO-ish timestamps. */

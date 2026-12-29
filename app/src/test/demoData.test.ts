@@ -6,9 +6,9 @@ describe('demo history', () => {
   const events = buildDemoEvents();
   const f = factsOf(events);
 
-  it('runs from June 2016 to October 2026 without an empty month', () => {
-    expect(f.months).toHaveLength(125);
-    expect(f.months[0]).toMatchObject({ year: 2016, month: 5 });
+  it('runs from March 2012 to November 2022 without an empty month', () => {
+    expect(f.months).toHaveLength(129);
+    expect(f.months[0]).toMatchObject({ year: 2012, month: 2 });
     expect(f.months.every((m) => m.to > m.from)).toBe(true);
     // Real month lengths, so the date field has no gaps at the end of each month.
     expect(listDays(f).some(({ day }) => new Date(day * 86_400_000).getUTCDate() === 31)).toBe(true);

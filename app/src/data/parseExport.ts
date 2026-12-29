@@ -48,13 +48,6 @@ function detectFormat(row: unknown): ExportFormat | null {
   return null;
 }
 
-export function parseStreamingHistory(json: unknown): ParseSummary {
-  if (!Array.isArray(json)) {
-    throw new Error('This file is not a Spotify streaming-history export (expected a JSON array).');
-  }
-  return parseRows(json);
-}
-
 /**
  * Key identifying one play for exact-duplicate removal. Spotify export files
  * overlap at their boundaries, so combining several files without this doubles

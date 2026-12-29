@@ -2,10 +2,18 @@ import React from 'react';
 import '../styles/dots.css';
 import { ArtistSearch } from '../dots/ArtistSearch';
 import { DotStage, playLines } from '../dots/DotStage';
-import { DAY, dayText, hoursText, monthRange, num, pct, plural, type Facts } from '../dots/facts';
+import { DAY, dayText, hoursText, monthRange, num, plural, share, type Facts } from '../dots/facts';
 import { ARRANGE, TONE, type Arrangement, type Layout, type Size } from '../dots/layouts';
 import { isNarrow } from '../dots/scenes';
-import { TONE_COLORS, coloursFor, paint, type Colour, type KeyEntry } from '../dots/paint';
+import {
+  ENDING_UNKNOWN,
+  TONE_COLORS,
+  coloursFor,
+  paint,
+  type Colour,
+  type KeyEntry,
+  type Light,
+} from '../dots/paint';
 import { useAppStore } from '../state/store';
 import { PeriodStrip } from './PeriodStrip';
 import { Button, Chip } from './primitives';
@@ -18,7 +26,7 @@ export const ARRANGEMENTS: Array<{ id: Arrangement; label: string; question: str
     id: 'field',
     label: 'Date and hour',
     question: 'When do you listen?',
-    how: 'Left to right is the date, top to bottom the hour of the day. A dense patch means many plays.',
+    how: 'Left to right is the date, top to bottom the hour. A dense patch means many plays.',
   },
   {
     id: 'months',
@@ -30,7 +38,7 @@ export const ARRANGEMENTS: Array<{ id: Arrangement; label: string; question: str
     id: 'week',
     label: 'Week',
     question: 'What does a week look like?',
-    how: 'Each row is a weekday, from midnight to midnight. Height is the number of plays, on one scale for all rows.',
+    how: 'One row per weekday, midnight to midnight. Height is the number of plays.',
   },
   {
     id: 'length',
@@ -48,13 +56,13 @@ export const ARRANGEMENTS: Array<{ id: Arrangement; label: string; question: str
     id: 'lifelines',
     label: 'Lifelines',
     question: 'When did each artist come and go?',
-    how: 'One row per artist, the first you found at the top. A line runs from the first play to the last, and gets thicker where plays are dense.',
+    how: 'One row per artist, the first found at the top. A line is thicker where plays are dense.',
   },
   {
     id: 'map',
     label: 'Countries',
     question: 'Where do your artists come from?',
-    how: 'One disc per country, on the map. This is where artists are from, never where you listened.',
+    how: 'One disc per country. This is where artists are from, never where you listened.',
   },
 ];
 
@@ -65,6 +73,8 @@ const COLOURS: Record<Colour, string> = {
   genre: 'Genre',
 };
 
+const NOTHING: Light = { artist: null, months: null, key: null };
+
 /** Rows shown in the table before the rest is summed up in a line. */
 const TABLE_ROWS = 200;
 
@@ -74,7 +84,7 @@ export function ExploreView({ facts }: { facts: Facts }) {
   const setView = useAppStore((s) => s.setView);
   const homes = useHomes(facts);
   const genreOf = useGenreOf();
-  const light = useLight(facts);
+  const asked = useLight(facts);
   const hasGenres = useAppStore((s) => Object.keys(s.genres).length > 0);
   const hasMap = homes.countries.length > 0;
 
@@ -82,7 +92,17 @@ export function ExploreView({ facts }: { facts: Facts }) {
   const arrangement: Arrangement = look.arrangement === 'map' && !hasMap ? 'field' : look.arrangement;
   const now = ARRANGEMENTS.find((a) => a.id === arrangement)!;
   const colours = React.useMemo(() => coloursFor(facts, hasGenres), [facts, hasGenres]);
-  const colour = colours.includes(look.colour) ? look.colour : 'none';
+  // Until a colour is chosen, new artists stand out, and one picked artist or period takes over from them.
+  const opening = React.useMemo(() => paint(facts, 'known', NOTHING).key.length > 1, [facts]);
+  const focused = look.key === null && (asked.artist !== null || asked.months !== null);
+  const auto: Colour = opening && !focused ? 'known' : 'none';
+  const colour = look.colour !== null && colours.includes(look.colour) ? look.colour : auto;
+  // A lit genre can lose its last play when plays are left out; then nothing is singled out.
+  const light = React.useMemo(() => {
+    const known =
+      asked.key === null || paint(facts, colour, NOTHING, genreOf).key.some((k) => k.id === asked.key);
+    return known ? asked : { ...asked, key: null };
+  }, [facts, colour, asked, genreOf]);
   const painted = React.useMemo(() => paint(facts, colour, light, genreOf), [facts, colour, light, genreOf]);
 
   const [layout, setLayout] = React.useState<Layout | null>(null);
@@ -99,11 +119,23 @@ export function ExploreView({ facts }: { facts: Facts }) {
   const [pinned, setPinned] = React.useState<{ facts: Facts; play: number } | null>(null);
   const pin = pinned?.facts === facts ? pinned.play : null;
 
+  const stage = React.useRef<HTMLDivElement>(null);
+  const closeCard = () => {
+    setPinned(null);
+    // The button that had focus is gone; the dots are where the play came from.
+    stage.current?.querySelector<HTMLElement>('.dot-surface')?.focus({ preventScroll: true });
+  };
+
   const kindOf = (i: number) => {
     if (colour !== 'known' && colour !== 'genre') return null;
     return painted.key.find((k) => k.tone === painted.tone[i])?.id ?? null;
   };
   const lit = light.artist !== null || light.months !== null || light.key !== null;
+  // How a play ended is only known for some plays, so its shares count those, here and in the story.
+  const recorded = facts.plays.count - (painted.key.find((k) => k.id === ENDING_UNKNOWN)?.count ?? 0);
+  const ofRecorded = colour === 'ending' && light.key !== null && light.key !== ENDING_UNKNOWN;
+  const base = ofRecorded ? recorded : facts.plays.count;
+  const ofWhat = base < facts.plays.count ? `the ${num(base)} plays with a recorded ending` : 'your plays';
   const what = [
     light.artist !== null ? facts.plays.artists[light.artist] : null,
     light.months ? monthRange(facts.months[light.months[0]], facts.months[light.months[1]]) : null,
@@ -119,42 +151,48 @@ export function ExploreView({ facts }: { facts: Facts }) {
           </Chip>
         ))}
       </div>
-      <header className="tj-ask">
-        <h2>{now.question}</h2>
-        <p>{now.how}</p>
-      </header>
+      <div className="tj-bench">
+        <div className="tj-benchhead">
+          <header className="tj-ask">
+            <h2>{now.question}</h2>
+            <p>{now.how}</p>
+          </header>
+          <div className="tj-tools">
+            <ArtistSearch
+              facts={facts}
+              selected={light.artist}
+              onSelect={(a) => setLook({ artist: a === null ? null : facts.plays.artists[a] })}
+            />
+            <label className="tj-zone">
+              Colour
+              <select
+                value={colour}
+                onChange={(e) => setLook({ colour: e.target.value as Colour, key: null })}
+              >
+                {colours.map((c) => (
+                  <option key={c} value={c}>
+                    {COLOURS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        {painted.key.length > 0 && (
+          <ColourKey entries={painted.key} on={light.key} onPick={(key) => setLook({ key })} />
+        )}
 
-      <div className="tj-tools">
-        <ArtistSearch
-          facts={facts}
-          selected={light.artist}
-          onSelect={(a) => setLook({ artist: a === null ? null : facts.plays.artists[a] })}
-        />
-        <label className="tj-zone">
-          Colour
-          <select value={colour} onChange={(e) => setLook({ colour: e.target.value as Colour, key: null })}>
-            {colours.map((c) => (
-              <option key={c} value={c}>
-                {COLOURS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {painted.key.length > 0 && (
-        <ColourKey entries={painted.key} on={light.key} onPick={(key) => setLook({ key })} />
-      )}
-
-      <div className="tj-stagebox">
-        <DotStage
-          facts={facts}
-          draw={draw}
-          pace={1000}
-          about={kindOf}
-          pinned={pin}
-          onPick={(play) => setPinned({ facts, play })}
-          onLayout={setLayout}
-        />
+        <div className="tj-stagebox" ref={stage}>
+          <DotStage
+            facts={facts}
+            draw={draw}
+            pace={1000}
+            about={kindOf}
+            pinned={pin}
+            onPick={(play) => setPinned({ facts, play })}
+            onLayout={setLayout}
+          />
+        </div>
       </div>
 
       <div className="tj-lit">
@@ -162,10 +200,13 @@ export function ExploreView({ facts }: { facts: Facts }) {
           {lit ? (
             <>
               <strong>{what.join(', ')}</strong>: {plural(painted.lit, 'play')}, {hoursText(painted.litHours)}
-              , {share(painted.lit / facts.plays.count)} of your plays
+              , {share(painted.lit / base)} of {ofWhat}
             </>
           ) : (
-            <>All {num(facts.plays.count)} plays. Find an artist, drag a period or point at a dot.</>
+            <>
+              {facts.plays.count === 1 ? '1 play' : `All ${num(facts.plays.count)} plays`}. Find an artist,
+              drag a period or point at a dot.
+            </>
           )}
         </p>
         {lit && (
@@ -174,7 +215,7 @@ export function ExploreView({ facts }: { facts: Facts }) {
           </Button>
         )}
       </div>
-      {pin !== null && <PlayCard facts={facts} play={pin} onClose={() => setPinned(null)} />}
+      {pin !== null && <PlayCard facts={facts} play={pin} onClose={closeCard} />}
 
       <PeriodStrip
         facts={facts}
@@ -195,8 +236,6 @@ export function ExploreView({ facts }: { facts: Facts }) {
     </div>
   );
 }
-
-const share = (x: number) => (x > 0 && x < 0.01 ? 'under 1%' : pct(x));
 
 /** What the colours mean. Each entry is also a switch that lights only its own plays. */
 function ColourKey({

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import App from '../App';
 import Tool from '../Tool';
 import { useAppStore } from '../state/store';
+import { event } from './histories';
 
 const openDemo = async () => {
   const user = userEvent.setup();
@@ -32,11 +33,11 @@ describe('Tool', () => {
     await go('Explore');
     await user.type(screen.getByRole('combobox', { name: /artist/i }), 'senja{Enter}');
     await go('6 months');
-    expect(look()).toMatchObject({ artist: 'Senja Radio', period: ['2026-05', '2026-10'] });
-    const lit = screen.getByText('Senja Radio, May to October 2026').parentElement!.textContent;
+    expect(look()).toMatchObject({ artist: 'Senja Radio', period: ['2022-06', '2022-11'] });
+    const lit = screen.getByText('Senja Radio, June to November 2022').parentElement!.textContent;
     for (const name of ['Week', 'Artists', 'Lifelines', 'Countries']) {
       await go(name);
-      expect(screen.getByText('Senja Radio, May to October 2026').parentElement!.textContent).toBe(lit);
+      expect(screen.getByText('Senja Radio, June to November 2022').parentElement!.textContent).toBe(lit);
     }
     await go('Show all plays');
     expect(look()).toMatchObject({ artist: null, period: null, arrangement: 'map' });
@@ -56,12 +57,42 @@ describe('Tool', () => {
     expect(look().key).toBeNull();
   });
 
+  it('opens on new artists, and lets a picked artist take over the colour', async () => {
+    const { user, go } = await openDemo();
+    await go('Explore');
+    const colour = screen.getByRole('combobox', { name: 'Colour' });
+    expect(colour).toHaveValue('known');
+    const search = screen.getByRole('combobox', { name: /artist/i });
+    await user.type(search, 'senja{Enter}');
+    expect(colour).toHaveValue('none');
+    // A colour that was chosen stays.
+    await user.selectOptions(colour, 'Genre');
+    await go('Show all plays');
+    expect(colour).toHaveValue('genre');
+  });
+
+  it('starts an open page afresh when the demo replaces an export', async () => {
+    const plays = ['Ada', 'Ben'].flatMap((a, k) =>
+      Array.from({ length: 6 - k }, (_, i) => event(`2020-03-0${i + 1}T1${k}:00:00Z`, a, `${a} song`)),
+    );
+    useAppStore.setState({ source: 'export', events: plays, view: 'repeats' });
+    const user = userEvent.setup();
+    render(<Tool onClose={() => {}} />);
+    await user.click(screen.getByRole('button', { name: /^Ben song/ }));
+    await user.click(screen.getByRole('button', { name: 'Demo data' }));
+    expect(document.body).not.toHaveTextContent(/Ben|undefined|NaN/);
+    // The track that stands out is the one with the most plays, not the one that had the old index.
+    const pressed = screen.getAllByRole('button', { pressed: true }).find((b) => b.closest('li'))!;
+    const counts = [...document.querySelectorAll('.tj-repeats em')].map((e) => parseInt(e.textContent!));
+    expect(parseInt(pressed.querySelector('em')!.textContent!)).toBe(Math.max(...counts));
+  });
+
   it('sets the period from the keyboard', async () => {
     const { user, go } = await openDemo();
     await go('Explore');
     screen.getByRole('slider', { name: 'First month' }).focus();
     await user.keyboard('{PageUp}{ArrowRight}');
-    expect(look().period).toEqual(['2017-07', '2026-10']);
+    expect(look().period).toEqual(['2013-04', '2022-11']);
     await user.keyboard('{Home}');
     expect(look().period).toBeNull();
   });
@@ -70,12 +101,12 @@ describe('Tool', () => {
     const { user, go } = await openDemo();
     await go('Close-ups');
     expect(screen.getByRole('heading', { name: 'Who was on top, year by year?' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^2026, 1st:/ }));
+    await user.click(screen.getByRole('button', { name: /^2022, 1st:/ }));
     const name = screen
       .getByRole('button', { name: /^Follow/ })
       .textContent!.replace(/^Follow | in Explore$/g, '');
     await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('button', { name: /^2025, 1st:/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^2021, 1st:/ })).toHaveFocus();
     await go(/^Follow/);
     expect(look()).toMatchObject({ artist: name, arrangement: 'lifelines' });
   });

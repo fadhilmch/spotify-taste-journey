@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseStreamingHistory, parseStreamingHistoryMulti } from '../data/parseExport';
+import { parseStreamingHistoryMulti } from '../data/parseExport';
 
 const extended = [
   {
@@ -34,9 +34,9 @@ const extended = [
   },
 ];
 
-describe('parseStreamingHistory (extended)', () => {
+describe('parseStreamingHistoryMulti (extended)', () => {
   it('reads plays and skips non-music rows', () => {
-    const s = parseStreamingHistory(extended);
+    const s = parseStreamingHistoryMulti([extended]);
     expect(s.format).toBe('extended');
     expect(s.eventCount).toBe(3);
     expect(s.skipped).toBe(2); // null track + zero ms
@@ -50,27 +50,27 @@ describe('parseStreamingHistory (extended)', () => {
   });
 });
 
-describe('parseStreamingHistory (legacy)', () => {
+describe('parseStreamingHistoryMulti (legacy)', () => {
   it('reads endTime', () => {
-    const s = parseStreamingHistory([
-      { endTime: '2019-03-04 21:05', msPlayed: 90000, trackName: 'T', artistName: 'Z' },
+    const s = parseStreamingHistoryMulti([
+      [{ endTime: '2019-03-04 21:05', msPlayed: 90000, trackName: 'T', artistName: 'Z' }],
     ]);
     expect(s.format).toBe('legacy');
     expect(s.events[0]).toMatchObject({ artist: 'Z', track: 'T', ms: 90000, reasonEnd: null });
   });
 });
 
-describe('parseStreamingHistory (invalid)', () => {
+describe('parseStreamingHistoryMulti (invalid)', () => {
   it('skips rows with a broken clock', () => {
     const at = (ts: string) => ({ ...extended[0], ts });
-    const s = parseStreamingHistory([at('1970-01-01T00:00:12Z'), at('not a date'), extended[0]]);
+    const s = parseStreamingHistoryMulti([[at('1970-01-01T00:00:12Z'), at('not a date'), extended[0]]]);
     expect([s.eventCount, s.skipped]).toEqual([1, 2]);
   });
   it('rejects non-array input', () => {
-    expect(() => parseStreamingHistory({ hello: 1 })).toThrow(/not a Spotify streaming-history/);
+    expect(() => parseStreamingHistoryMulti([{ hello: 1 }])).toThrow(/not a Spotify streaming-history/);
   });
   it('rejects files with no music plays', () => {
-    expect(() => parseStreamingHistory([{ foo: 'bar' }])).toThrow(/No music plays/);
+    expect(() => parseStreamingHistoryMulti([[{ foo: 'bar' }]])).toThrow(/No music plays/);
   });
 });
 

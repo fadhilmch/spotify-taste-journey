@@ -43,7 +43,7 @@ export function LibraryView({ facts }: { facts: Facts }) {
 
   const artists = React.useMemo(() => {
     if (!query.trim()) return all.artists;
-    const hits = new Set(searchArtists(plays.artists, query, 200));
+    const hits = new Set(searchArtists(plays.artists, query, Infinity));
     return all.artists.filter((a) => hits.has(a.id));
   }, [all, plays, query]);
   const tracks =

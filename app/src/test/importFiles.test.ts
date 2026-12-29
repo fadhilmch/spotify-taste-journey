@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
-import { classifyFile, classifyFileParsed, extractZipJson, isZipName } from '../data/importFiles';
+import { classifyFileParsed, extractZipJson, isZipName, type PickedFile } from '../data/importFiles';
 import { parseStreamingHistoryMulti } from '../data/parseExport';
 import { coverageLabel, looksLikePartialHistory, monthsBetween } from '../data/coverage';
 
@@ -21,9 +21,11 @@ describe('classifyFileParsed', () => {
   });
 });
 
-describe('classifyFile', () => {
+const classify = (file: PickedFile) => classifyFileParsed(file).report;
+
+describe('the report of a file', () => {
   it('recognizes an extended history file by its rows', () => {
-    const r = classifyFile({
+    const r = classify({
       name: 'Streaming_History_Audio_2024.json',
       text: JSON.stringify([extPlay('2024-01-01T10:00:00Z')]),
     });
@@ -35,12 +37,12 @@ describe('classifyFile', () => {
     });
   });
   it('recognizes a legacy endsong file by its rows', () => {
-    const r = classifyFile({ name: 'endsong_0.json', text: JSON.stringify([legPlay('2024-01-01 10:00')]) });
+    const r = classify({ name: 'endsong_0.json', text: JSON.stringify([legPlay('2024-01-01 10:00')]) });
     expect(r.status).toBe('loaded');
     expect(r.format).toBe('legacy');
   });
   it('recognizes history even under an unrelated filename', () => {
-    const r = classifyFile({
+    const r = classify({
       name: 'whatever.json',
       text: JSON.stringify([extPlay('2024-01-01T10:00:00Z')]),
     });
@@ -50,14 +52,14 @@ describe('classifyFile', () => {
     for (const [name, text] of [
       ['Userdata.json', JSON.stringify({ username: 'x', email: 'x@x.com' })],
       ['Playlist1.json', JSON.stringify({ playlists: [{ name: 'mix', items: [] }] })],
-      ['SearchQueries.json', JSON.stringify([{ platform: 'iOS', searchQuery: 'tulus' }])],
+      ['SearchQueries.json', JSON.stringify([{ platform: 'iOS', searchQuery: 'arunika' }])],
       ['empty.json', '[]'],
     ]) {
-      expect(classifyFile({ name, text }).status).toBe('not-history');
+      expect(classify({ name, text }).status).toBe('not-history');
     }
   });
   it('marks invalid JSON as unreadable', () => {
-    expect(classifyFile({ name: 'broken.json', text: '{nope' }).status).toBe('unreadable');
+    expect(classify({ name: 'broken.json', text: '{nope' }).status).toBe('unreadable');
   });
 });
 
@@ -91,12 +93,12 @@ describe('extractZipJson', () => {
 describe('parseStreamingHistoryMulti cross-package overlap', () => {
   it('drops legacy plays that exactly match an extended play, keeps the rest', () => {
     const extended = [
-      extPlay('2024-03-04T21:05:07Z', 'Tulus', 'Hati-Hati di Jalan', 200000),
-      extPlay('2024-03-04T21:09:12Z', 'Tulus', 'Interaksi', 180000),
+      extPlay('2024-03-04T21:05:07Z', 'Arunika', 'Paper Boats', 200000),
+      extPlay('2024-03-04T21:09:12Z', 'Arunika', 'Harbor', 180000),
     ];
     const legacy = [
-      legPlay('2024-03-04 21:05', 'Tulus', 'Hati-Hati di Jalan', 200000), // same play as extended row 1
-      legPlay('2024-03-05 08:00', 'Tulus', 'Only in legacy', 90000), // no extended counterpart
+      legPlay('2024-03-04 21:05', 'Arunika', 'Paper Boats', 200000), // same play as extended row 1
+      legPlay('2024-03-05 08:00', 'Arunika', 'Only in legacy', 90000), // no extended counterpart
     ];
     const s = parseStreamingHistoryMulti([extended, legacy]);
     expect(s.crossPackageDuplicates).toBe(1);
@@ -104,8 +106,8 @@ describe('parseStreamingHistoryMulti cross-package overlap', () => {
     expect(s.format).toBeNull(); // mixed package
   });
   it('keeps a legacy row when milliseconds differ (not confident it is the same play)', () => {
-    const extended = [extPlay('2024-03-04T21:05:07Z', 'Tulus', 'Song', 200000)];
-    const legacy = [legPlay('2024-03-04 21:05', 'Tulus', 'Song', 199500)];
+    const extended = [extPlay('2024-03-04T21:05:07Z', 'Arunika', 'Song', 200000)];
+    const legacy = [legPlay('2024-03-04 21:05', 'Arunika', 'Song', 199500)];
     const s = parseStreamingHistoryMulti([extended, legacy]);
     expect(s.crossPackageDuplicates).toBeUndefined();
     expect(s.eventCount).toBe(2);
@@ -119,7 +121,9 @@ describe('parseStreamingHistoryMulti cross-package overlap', () => {
 
 describe('coverage helpers', () => {
   it('labels spans by month and year', () => {
-    expect(coverageLabel('2016-06-21T14:32:07Z')).toBe('Jun 2016');
+    expect(coverageLabel('2019-06-30T23:30:00Z', 'UTC')).toBe('Jun 2019');
+    // The same moment is already July in Tokyo, and the story counts it there.
+    expect(coverageLabel('2019-06-30T23:30:00Z', 'Asia/Tokyo')).toBe('Jul 2019');
     expect(monthsBetween('2016-06-01T00:00:00Z', '2026-10-01T00:00:00Z')).toBe(125);
   });
   it('flags a legacy-only import of about a year as partial', () => {
@@ -151,20 +155,20 @@ describe('coverage helpers', () => {
 
 describe('cross-package matching is one-to-one (multiset)', () => {
   it('one extended play absorbs exactly one identical legacy play; a same-minute play with different ms is kept', () => {
-    const extended = [extPlay('2024-03-04T21:05:07Z', 'Tulus', 'Song', 200000)];
+    const extended = [extPlay('2024-03-04T21:05:07Z', 'Arunika', 'Song', 200000)];
     const legacy = [
-      legPlay('2024-03-04 21:05', 'Tulus', 'Song', 200000), // exact match - dropped
-      legPlay('2024-03-04 21:05', 'Tulus', 'Song', 199500), // same minute, different ms - not the same play, kept
+      legPlay('2024-03-04 21:05', 'Arunika', 'Song', 200000), // exact match - dropped
+      legPlay('2024-03-04 21:05', 'Arunika', 'Song', 199500), // same minute, different ms - not the same play, kept
     ];
     const s = parseStreamingHistoryMulti([extended, legacy]);
     expect(s.crossPackageDuplicates).toBe(1);
     expect(s.eventCount).toBe(2);
   });
   it('matching happens after within-format dedupe, so identical legacy rows collapse before reconciliation', () => {
-    const extended = [extPlay('2024-03-04T21:05:07Z', 'Tulus', 'Song', 200000)];
+    const extended = [extPlay('2024-03-04T21:05:07Z', 'Arunika', 'Song', 200000)];
     const legacy = [
-      legPlay('2024-03-04 21:05', 'Tulus', 'Song', 200000),
-      legPlay('2024-03-04 21:05', 'Tulus', 'Song', 200000),
+      legPlay('2024-03-04 21:05', 'Arunika', 'Song', 200000),
+      legPlay('2024-03-04 21:05', 'Arunika', 'Song', 200000),
     ];
     const s = parseStreamingHistoryMulti([extended, legacy]);
     expect(s.duplicates).toBe(1); // the repeated legacy row is the same play told twice in one package
@@ -173,10 +177,10 @@ describe('cross-package matching is one-to-one (multiset)', () => {
   });
   it('two extended plays in one minute (different seconds) can absorb only the legacy rows that survive dedupe', () => {
     const extended = [
-      extPlay('2024-03-04T21:05:07Z', 'Tulus', 'Song', 200000),
-      extPlay('2024-03-04T21:05:40Z', 'Tulus', 'Song', 200000),
+      extPlay('2024-03-04T21:05:07Z', 'Arunika', 'Song', 200000),
+      extPlay('2024-03-04T21:05:40Z', 'Arunika', 'Song', 200000),
     ];
-    const legacy = [legPlay('2024-03-04 21:05', 'Tulus', 'Song', 200000)];
+    const legacy = [legPlay('2024-03-04 21:05', 'Arunika', 'Song', 200000)];
     const s = parseStreamingHistoryMulti([extended, legacy]);
     expect(s.crossPackageDuplicates).toBe(1);
     expect(s.eventCount).toBe(2);

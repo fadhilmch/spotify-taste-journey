@@ -116,7 +116,7 @@ export function MethodView() {
           items={[
             [
               'Forward',
-              "A play whose recorded ending is the forward button (reason_end fwdbtn). Spotify's own skipped flag is not used: in some years it is never true while forward endings are recorded.",
+              "A play whose recorded ending is the forward button (reason_end fwdbtn). Its share counts only plays with a recorded ending. Spotify's own skipped flag is not used: in some years it is never true while forward endings are recorded.",
             ],
             [
               'New and returning',

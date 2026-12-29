@@ -17,8 +17,13 @@ export interface Chapter {
 /** The same dots, rearranged as the chapters scroll past. */
 export function DotStory({ facts, chapters, homes }: { facts: Facts; chapters: Chapter[]; homes?: Homes }) {
   const listRef = React.useRef<HTMLOListElement>(null);
-  const active = Math.min(useActiveStep(listRef), chapters.length - 1);
-  const [selected, setSelected] = React.useState<number | null>(null);
+  const active = Math.min(useActiveStep(listRef, chapters), chapters.length - 1);
+  // Kept by name: an index means another artist as soon as the plays change.
+  const { artists } = facts.plays;
+  const [name, setName] = React.useState<string | null>(null);
+  const at = name === null ? -1 : artists.indexOf(name);
+  if (name !== null && at < 0) setName(null);
+  const selected = at < 0 ? null : at;
   const { scene } = chapters[active];
   const draw = React.useCallback(
     (size: Size) => layoutScene(facts, scene, size, selected, homes),
@@ -27,7 +32,11 @@ export function DotStory({ facts, chapters, homes }: { facts: Facts; chapters: C
   return (
     <section className="dot-story" aria-label="The story">
       <DotStage facts={facts} draw={draw} opening>
-        <ArtistSearch facts={facts} selected={selected} onSelect={setSelected} />
+        <ArtistSearch
+          facts={facts}
+          selected={selected}
+          onSelect={(a) => setName(a === null ? null : artists[a])}
+        />
       </DotStage>
       <ol className="dot-steps" ref={listRef}>
         {chapters.map((s, i) => (
@@ -48,7 +57,7 @@ export function DotStory({ facts, chapters, homes }: { facts: Facts; chapters: C
 }
 
 /** The last caption whose top has passed a line near the bottom of the window. */
-function useActiveStep(ref: React.RefObject<HTMLOListElement>): number {
+function useActiveStep(ref: React.RefObject<HTMLOListElement>, chapters: Chapter[]): number {
   const [active, setActive] = React.useState(0);
   React.useEffect(() => {
     const list = ref.current;
@@ -66,6 +75,7 @@ function useActiveStep(ref: React.RefObject<HTMLOListElement>): number {
     });
     texts.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [ref]);
+    // New chapters bring new captions to watch.
+  }, [ref, chapters]);
   return active;
 }

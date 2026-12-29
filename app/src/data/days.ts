@@ -38,7 +38,7 @@ export interface DayThread {
 }
 
 /** The plays of one day on the clock. Export times mark the end of a play; its start is worked out from the time played. */
-export function dayThread({ plays: { local, ms } }: Facts, { day, from, to }: Day): DayThread {
+export function dayThread({ plays: { sec, local, ms } }: Facts, { day, from, to }: Day): DayThread {
   const sessions: Piece[][] = [];
   let before = 0;
   for (let i = from; i < to; i++) {
@@ -47,7 +47,8 @@ export function dayThread({ plays: { local, ms } }: Facts, { day, from, to }: Da
     const start = Math.max(before, Math.min(end, end - ms[i] / 1000));
     const piece = { play: i, start, end };
     const last = sessions[sessions.length - 1];
-    if (last && start - before < SESSION_GAP) last.push(piece);
+    // The gap is real time, so a clock change neither splits a session nor joins two.
+    if (last && sec[i] - ms[i] / 1000 - sec[i - 1] < SESSION_GAP) last.push(piece);
     else sessions.push([piece]);
     before = end;
   }

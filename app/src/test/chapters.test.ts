@@ -94,7 +94,7 @@ describe('story chapters', () => {
     expect(titles('2021-07')).not.toContain('One artist, two seasons');
   });
 
-  it('counts a repeat over any seven days', () => {
+  it('counts a repeat over seven days in a row', () => {
     const rest = months(2022).flatMap((m) => block(m, 'Top', 20));
     const loop = (n: number) =>
       Array.from({ length: n }, (_, i) =>
@@ -120,5 +120,39 @@ describe('story chapters', () => {
     expect(has({ 'Artist 0': 'SE', 'Artist 1': 'BR', 'Artist 2': 'JP' })).toBe(true);
     expect(has({ 'Artist 0': 'SE', 'Artist 1': 'BR' })).toBe(false);
     expect(has({ 'Artist 3': 'SE', 'Artist 4': 'BR' })).toBe(false);
+  });
+
+  it('names what the forward share is a share of, when some plays have no ending', () => {
+    const plays = history({ plays: 1000, days: 200 }).map((e, i) => ({
+      ...e,
+      reasonEnd: i < 400 ? null : i < 880 ? 'fwdbtn' : 'trackdone',
+    }));
+    const told = (events: PlayEvent[]) =>
+      storyChapters(factsOf(events)).find((c) => c.scene.kind === 'length')!;
+    expect(told(plays)).toMatchObject({
+      figure: '80%',
+      title: 'of the plays with a recorded ending ended on the forward button',
+    });
+    expect(told(plays).body[0]).toContain('600 of your 1,000 plays have a recorded ending.');
+    expect(told(plays.slice(400)).title).toBe('of your plays ended on the forward button');
+  });
+
+  it('does not say that a month with as many plays has fewer', () => {
+    const longer = block('2022-02', 'A', 30).map((e) => ({ ...e, ms: 900_000 }));
+    const plays = [...block('2022-01', 'A', 30), ...longer, ...block('2022-03', 'A', 5)];
+    const month = storyChapters(factsOf(plays)).find((c) => c.scene.kind === 'months')!;
+    expect(month.body[1]).toContain('Both have the same number of plays');
+  });
+
+  it('says how many quarters the quiet hours cover, and nothing about the others', () => {
+    // Five quarters that start their quiet hours early, then a jump to the afternoon for two.
+    const at = (day: number, quiet: number) =>
+      Array.from({ length: 24 }, (_, h) => h)
+        .filter((h) => (h - quiet + 24) % 24 >= 5)
+        .map((h) => event(new Date(Date.UTC(2020, 0, 1 + day, h, 5)).toISOString().replace('.000', ''), 'A'));
+    const plays = Array.from({ length: 640 }, (_, d) => at(d, d < 456 ? 2 : 13)).flat();
+    const quiet = storyChapters(factsOf(plays)).find((c) => c.scene.kind === 'window')!;
+    expect(quiet.body[1]).toMatch(/That run covers \d of your \d full quarters\.$/);
+    expect(quiet.body[1]).not.toMatch(/further away/);
   });
 });

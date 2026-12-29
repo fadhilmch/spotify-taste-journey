@@ -29,7 +29,10 @@ describe.each(EDGES)('close-ups of %s', (_, events) => {
 
     for (const r of repeats(f)) {
       expect(r.count).toBeLessThanOrEqual(r.plays.length);
-      expect(f.plays.sec[r.to] - f.plays.sec[r.from]).toBeLessThan(7 * 86_400);
+      const day = (i: number) => Math.floor(f.plays.local[i] / 86_400);
+      // The count is what the view highlights: every play of those seven calendar days.
+      const inWeek = r.plays.filter((i) => day(i) >= day(r.from) && day(i) < day(r.from) + 7);
+      expect(r.count).toBe(inWeek.length);
     }
 
     const { rows, steps } = genreMix(f, (a) => (a.endsWith('0') ? 'Rock' : null));
@@ -90,7 +93,38 @@ describe('a single day', () => {
   });
 });
 
+describe('a day when the clocks change', () => {
+  it('splits sessions by real time', () => {
+    // Stockholm, 29 March 2020: 01:59 is followed by 03:00.
+    const spring = factsOf(
+      [
+        event('2020-03-29T00:55:00Z', 'A', 'a', 300_000),
+        event('2020-03-29T01:10:00Z', 'A', 'b', 300_000), // 10 minutes later, 70 on the clock
+      ],
+      'Europe/Stockholm',
+    );
+    expect(dayThread(spring, listDays(spring)[0]).sessions).toHaveLength(1);
+    // 25 October 2020: 02:59 is followed by 02:00.
+    const autumn = factsOf(
+      [
+        event('2020-10-25T00:50:00Z', 'A', 'a', 300_000),
+        event('2020-10-25T01:55:00Z', 'A', 'b', 300_000), // an hour later, 5 minutes on the clock
+      ],
+      'Europe/Stockholm',
+    );
+    expect(dayThread(autumn, listDays(autumn)[0]).sessions).toHaveLength(2);
+  });
+});
+
 describe('repeats', () => {
+  it('counts calendar days, not 168 hours', () => {
+    // Late on day 1 to early on day 8: under 168 hours, but eight dates.
+    const at = ['01T23:00', '03T10:00', '04T10:00', '05T10:00', '08T01:00'].map((t) =>
+      event(`2024-03-${t}:00Z`, 'A', 'Loop'),
+    );
+    expect(repeats(factsOf(at), 2)[0]).toMatchObject({ count: 4, from: 0, to: 3 });
+  });
+
   it('finds the busiest seven days of a track', () => {
     const plays = [1, 2, 9, 10, 11, 12, 13, 14, 15, 30].map((d) =>
       event(`2024-03-${String(d).padStart(2, '0')}T10:00:00Z`, 'A', 'Loop'),

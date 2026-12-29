@@ -1,12 +1,12 @@
 import { DAY, type Facts } from '../dots/facts';
 
-/** A repeat is counted over any seven days in a row. */
+/** A repeat is counted over seven calendar days in a row, midnight to midnight in the chosen zone. */
 export const REPEAT_DAYS = 7;
 
 export interface Repeat {
   /** Index into the tracks. */
   track: number;
-  /** Most plays inside any seven days. */
+  /** Most plays inside seven days in a row. */
   count: number;
   /** First and last play of those seven days. */
   from: number;
@@ -16,7 +16,7 @@ export interface Repeat {
 }
 
 /** Each track's busiest seven days, for tracks that reach `least` plays in them, most plays first. */
-export function repeats({ plays: { count, sec, track, tracks } }: Facts, least = 5): Repeat[] {
+export function repeats({ plays: { count, local, track, tracks } }: Facts, least = 5): Repeat[] {
   const total = new Uint32Array(tracks.length);
   for (let i = 0; i < count; i++) total[track[i]]++;
   const lists = new Map<number, number[]>();
@@ -29,10 +29,11 @@ export function repeats({ plays: { count, sec, track, tracks } }: Facts, least =
       else lists.set(t, [i]);
     }
   const out: Repeat[] = [];
+  const dayOf = (i: number) => Math.floor(local[i] / DAY);
   for (const [t, list] of lists) {
     let best = { count: 0, from: 0, to: 0 };
     for (let lo = 0, hi = 0; hi < list.length; hi++) {
-      while (sec[list[hi]] - sec[list[lo]] >= REPEAT_DAYS * DAY) lo++;
+      while (dayOf(list[hi]) - dayOf(list[lo]) >= REPEAT_DAYS) lo++;
       if (hi - lo + 1 > best.count) best = { count: hi - lo + 1, from: list[lo], to: list[hi] };
     }
     if (best.count >= least) out.push({ track: t, ...best, plays: list });

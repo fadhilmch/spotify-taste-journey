@@ -1,4 +1,4 @@
-import { hoursText, monthRange, num, pct, type Facts } from '../dots/facts';
+import { hoursText, monthRange, num, share, type Facts } from '../dots/facts';
 import { ARRANGE, type Arrangement, type Layout } from '../dots/layouts';
 import { paint, type Light } from '../dots/paint';
 import { printDots, type Palette } from '../dots/renderer';
@@ -71,7 +71,7 @@ export function cardText(f: Facts, o: CardOptions): CardText {
     const top = ms.indexOf(Math.max(...ms));
     lines.push(`Most played: ${plays.artists[top]}, ${hoursText(ms[top] / 3_600_000)}`);
   }
-  if (picked) lines.push(`${pct(lit / plays.count)} of ${num(plays.count)} plays`);
+  if (picked) lines.push(`${share(lit / plays.count)} of ${num(plays.count)} plays`);
   return {
     figure: num(lit),
     title: `${lit === 1 ? 'play' : 'plays'}${artist !== null ? ` of ${plays.artists[artist]}` : ', one dot each'}`,

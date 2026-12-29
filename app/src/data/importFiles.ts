@@ -63,11 +63,6 @@ export function classifyFileParsed(file: PickedFile): { report: FileReport; json
   return { report: { name: file.name, status: 'loaded', format: hit.format, rows: hit.rows }, json };
 }
 
-/** Classify one picked file by its JSON contents. */
-export function classifyFile(file: PickedFile): FileReport {
-  return classifyFileParsed(file).report;
-}
-
 /**
  * Hard bounds on ZIP extraction. `unzipSync` decompresses every accepted
  * entry into memory, so a hostile or broken archive must be stopped before

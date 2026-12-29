@@ -101,53 +101,56 @@ export function DaysView({ facts }: { facts: Facts }) {
           per line, and the next line goes on where the last one stopped.
         </p>
       </header>
-      <div className="tj-ranges" role="group" aria-label="Days to start with">
-        {notable.map((n) => (
-          <Chip key={n.what} on={n.day === day} onClick={() => go(days.indexOf(n.day))}>
-            {n.what}
-          </Chip>
-        ))}
+      <div className="tj-dayhead">
+        <div className="tj-ranges" role="group" aria-label="Days to start with">
+          {notable.map((n) => (
+            <Chip key={n.what} on={n.day === day} onClick={() => go(days.indexOf(n.day))}>
+              {n.what}
+            </Chip>
+          ))}
+        </div>
+        <div className="tj-tools">
+          <Button variant="ghost" disabled={at === 0} onClick={() => go(at - 1)}>
+            Day before
+          </Button>
+          <label className="tj-zone">
+            <span className="sr-only">Date</span>
+            <input
+              type="date"
+              value={isoDay(day.day)}
+              min={isoDay(days[0].day)}
+              max={isoDay(days[days.length - 1].day)}
+              onChange={(e) => e.target.value && openDay(dayFromIso(e.target.value))}
+            />
+          </label>
+          <Button variant="ghost" disabled={at === days.length - 1} onClick={() => go(at + 1)}>
+            Day after
+          </Button>
+        </div>
       </div>
-      <div className="tj-tools">
-        <Button variant="ghost" disabled={at === 0} onClick={() => go(at - 1)}>
-          Day before
-        </Button>
-        <label className="tj-zone">
-          <span className="sr-only">Date</span>
-          <input
-            type="date"
-            value={isoDay(day.day)}
-            min={isoDay(days[0].day)}
-            max={isoDay(days[days.length - 1].day)}
-            onChange={(e) => e.target.value && openDay(dayFromIso(e.target.value))}
-          />
-        </label>
-        <Button variant="ghost" disabled={at === days.length - 1} onClick={() => go(at + 1)}>
-          Day after
-        </Button>
-        <ZoneSelect />
+      <div className="tj-dayhead">
+        <p className="tj-lead" role="status">
+          <strong>
+            {WEEKDAYS[(day.day + 3) % 7]} {dayLabel(day.day)}
+          </strong>
+          : {plural(day.to - day.from, 'play')} in {plural(sessions.length, 'session')},{' '}
+          {hoursText(day.ms / 3_600_000)}.
+        </p>
+        <ul className="tj-daykey" aria-label="Artists of the day">
+          {order.slice(0, COLOURED).map(([a, v]) => (
+            <li key={a}>
+              <i style={{ background: colorOf(a) }} />
+              {plays.artists[a]} <span>{plural(v.plays, 'play')}</span>
+            </li>
+          ))}
+          {order.length > COLOURED && (
+            <li>
+              <i style={{ background: OTHER_COLOR }} />
+              {plural(order.length - COLOURED, 'other artist')}
+            </li>
+          )}
+        </ul>
       </div>
-      <p className="tj-lead" role="status">
-        <strong>
-          {WEEKDAYS[(day.day + 3) % 7]} {dayLabel(day.day)}
-        </strong>
-        : {plural(day.to - day.from, 'play')} in {plural(sessions.length, 'session')},{' '}
-        {hoursText(day.ms / 3_600_000)}.
-      </p>
-      <ul className="tj-daykey" aria-label="Artists of the day">
-        {order.slice(0, COLOURED).map(([a, v]) => (
-          <li key={a}>
-            <i style={{ background: colorOf(a) }} />
-            {plays.artists[a]} <span>{plural(v.plays, 'play')}</span>
-          </li>
-        ))}
-        {order.length > COLOURED && (
-          <li>
-            <i style={{ background: OTHER_COLOR }} />
-            {plural(order.length - COLOURED, 'other artist')}
-          </li>
-        )}
-      </ul>
       <div>
         <div className="tj-day" ref={box}>
           {rows.map((r, k) =>
@@ -197,8 +200,10 @@ export function DaysView({ facts }: { facts: Facts }) {
             : playLines(facts, shown).join('. ')}
         </p>
       </div>
+      <ZoneSelect />
       <p className="tj-note">
-        An export records when a play ended and how long it lasted. The start is worked out from the two.
+        An export records when a play ended and how long it lasted. The start is worked out from the two. A
+        play belongs to the day it ended on, so one that runs past midnight is drawn from 00:00.
       </p>
       <details className="tj-numbers">
         <summary>The day as a list</summary>

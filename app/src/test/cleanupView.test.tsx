@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Tool from '../Tool';
-import { parseStreamingHistory } from '../data/parseExport';
+import { parseStreamingHistoryMulti } from '../data/parseExport';
 import { useAppStore } from '../state/store';
 
 const play = (day: number, artist: string, track: string) => ({
@@ -15,10 +15,12 @@ const play = (day: number, artist: string, track: string) => ({
 describe('leaving plays out, in the tool', () => {
   beforeEach(() => {
     useAppStore.getState().reset();
-    const full = parseStreamingHistory([
-      ...Array.from({ length: 30 }, (_, i) => play(i * 9, `Nursery Rhymes Band ${i}`, 'Hop')),
-      ...Array.from({ length: 60 }, (_, i) => play(i * 5, 'Quiet Harbour', `Song ${i % 7}`)),
-      play(3, 'Quiet Harbour', 'Baby Shark'),
+    const full = parseStreamingHistoryMulti([
+      [
+        ...Array.from({ length: 30 }, (_, i) => play(i * 9, `Nursery Rhymes Band ${i}`, 'Hop')),
+        ...Array.from({ length: 60 }, (_, i) => play(i * 5, 'Quiet Harbour', `Song ${i % 7}`)),
+        play(3, 'Quiet Harbour', 'Baby Shark'),
+      ],
     ]);
     const { events, ...parseInfo } = full;
     useAppStore.setState({
@@ -33,6 +35,8 @@ describe('leaving plays out, in the tool', () => {
   it('suggests, summarises, applies and restores', async () => {
     const user = userEvent.setup();
     render(<Tool onClose={() => {}} />);
+    // The question belongs to the story; here only the way in is shown.
+    expect(screen.queryByText(/sleep sounds in here/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Leave some plays out' }));
 
     expect(screen.getByRole('heading', { name: 'Leave plays out' })).toHaveFocus();

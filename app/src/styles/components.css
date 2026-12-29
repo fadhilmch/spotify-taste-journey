@@ -62,10 +62,10 @@
   .tj-main {
     max-width: 1320px;
     margin: 0 auto;
-    padding: 20px clamp(16px, 2.5vw, 48px) 56px;
+    padding: 12px clamp(16px, 2.5vw, 48px) 56px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
   }
   /* The story runs from edge to edge and brings its own padding. */
   .tj-main.is-wide {
@@ -86,7 +86,7 @@
   .tj-explore {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
   }
   .tj-viewhead h2 {
     margin: 0 0 8px;
@@ -192,8 +192,7 @@
   }
   .tj-lead {
     margin: 0;
-    max-width: 44ch;
-    font-size: clamp(17px, 1.8vw, 21px);
+    font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
   }
@@ -219,17 +218,17 @@
   }
 
   .tj-ask h2 {
-    font-size: clamp(28px, 4vw, 48px);
+    font-size: clamp(26px, 2.6vw, 34px);
     font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.05;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     text-wrap: balance;
   }
   .tj-ask p {
-    max-width: 68ch;
-    margin-top: 8px;
+    max-width: 100ch;
+    margin-top: 4px;
     color: var(--ink-2);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.5;
   }
   .tj-tools {
@@ -282,9 +281,39 @@
     cursor: pointer;
   }
 
-  /* ---- Explore ---- */
+  /* ---- Explore: from the title to the x axis on one screen ---- */
+  .tj-explore > .tj-ranges {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    padding: 6px 0;
+    margin: -6px 0;
+    background: var(--paper);
+  }
+  .tj-bench {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* What stands above it: the top bar, the data line and the arrangements. */
+    height: calc(100svh - 192px);
+    min-height: 480px;
+    max-height: 860px;
+  }
+  .tj-benchhead,
+  .tj-dayhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+  .tj-benchhead .tj-tools {
+    flex: none;
+    flex-wrap: nowrap;
+  }
   .tj-stagebox {
-    height: clamp(340px, 60svh, 680px);
+    flex: 1;
+    min-height: 0;
   }
   .tj-mapbox {
     height: clamp(230px, 48vw, 600px);
@@ -932,15 +961,54 @@
       gap: 6px;
     }
     /* One row that scrolls, so the dots stay on the first screen. */
-    .tj-explore > .tj-ranges {
+    .tj-main > .tj-ranges,
+    .tj-dayhead > .tj-ranges {
       flex-wrap: nowrap;
+      max-width: calc(100% + 32px);
       margin: 0 -16px;
       padding: 0 16px;
       overflow-x: auto;
       scrollbar-width: none;
     }
+    .tj-main > .tj-ranges > *,
+    .tj-dayhead > .tj-ranges > * {
+      flex-shrink: 0;
+    }
+    .tj-dayhead .tj-tools {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 8px;
+      width: 100%;
+    }
+    .tj-dayhead .tj-tools button {
+      padding-inline: 8px !important;
+      white-space: nowrap;
+    }
+    .tj-dayhead .tj-tools input {
+      width: 100%;
+      padding-inline: 6px;
+    }
+    .tj-explore > .tj-ranges {
+      flex-wrap: nowrap;
+      margin: -6px -16px;
+      padding: 6px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
     .tj-explore > .tj-ranges > * {
       flex-shrink: 0;
+    }
+    .tj-bench {
+      height: auto;
+      max-height: none;
+      gap: 12px;
+    }
+    .tj-stagebox {
+      flex: none;
+      height: clamp(340px, 60svh, 680px);
+    }
+    .tj-benchhead {
+      display: grid;
     }
     .tj-explore .tj-tools {
       display: grid;
