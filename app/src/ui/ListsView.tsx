@@ -1,10 +1,9 @@
 import React from 'react';
 import { artistFacts } from '../data/artistFacts';
 import { buildNarrative } from '../data/narrative';
-import { filterToMonths, fmtMinutes, rangeMonthKeys, topArtists, topTracks } from '../data/stats';
+import { filterToMonths, fmtHours, monthLabel, rangeMonthKeys, topArtists, topTracks } from '../data/stats';
 import type { MonthBucket, PlayAggregate } from '../data/types';
 import { useAppStore } from '../state/store';
-import { artistBackground } from './theme';
 import { Button, Card, CardAside } from './primitives';
 
 function ArtistPanel({ aggs, artist }: { aggs: PlayAggregate[]; artist: string }) {
@@ -28,18 +27,20 @@ function ArtistPanel({ aggs, artist }: { aggs: PlayAggregate[]; artist: string }
     <section className="tj-artist-panel" aria-label={`About ${artist}`}>
       <h3>{artist}</h3>
       <ul className="tj-artist-facts">
-        <li>{facts.minutes.toLocaleString('en-US')} minutes played in total</li>
+        <li>{fmtHours(facts.minutes)} played in total</li>
         {facts.ledYears.length > 0 && (
           <li>
-            Played most of anyone in {facts.ledYears[0]}
-            {facts.ledYears.length > 1 ? ` and ${facts.ledYears.length - 1} more year(s)` : ''}
+            Your most played in {facts.ledYears[0]}
+            {facts.ledYears.length > 1
+              ? ` and ${facts.ledYears.length - 1} more ${facts.ledYears.length === 2 ? 'year' : 'years'}`
+              : ''}
           </li>
         )}
         <li>
-          First heard {facts.firstMonth}, last heard {facts.lastMonth}
+          First heard {monthLabel(facts.firstMonth).label}, last heard {monthLabel(facts.lastMonth).label}
         </li>
         <li>
-          Biggest year {facts.peakYear}, {facts.peakYearMinutes.toLocaleString('en-US')} minutes
+          Biggest year {facts.peakYear}, {fmtHours(facts.peakYearMinutes)}
         </li>
       </ul>
       <svg
@@ -47,7 +48,7 @@ function ArtistPanel({ aggs, artist }: { aggs: PlayAggregate[]; artist: string }
         viewBox="0 0 300 48"
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Minutes per month for ${artist}`}
+        aria-label={`Hours per month for ${artist}`}
       >
         <path d={d} />
       </svg>
@@ -106,9 +107,9 @@ export function ArtistsView({ months, aggs }: { months: MonthBucket[]; aggs: Pla
     if (!r) return '';
     const a = r[0].slice(0, 4);
     const b = r[1].slice(0, 4);
-    return a === b ? ` · heard in ${a}` : ` · heard ${a} to ${b}`;
+    return a === b ? `heard in ${a}` : `heard ${a} to ${b}`;
   };
-  // Minutes per month for each artist across the selected range, so every tile's line shares one time axis.
+  // Hours per month for each artist across the selected range, so every tile's line shares one time axis.
   const series = React.useMemo(() => {
     const inRange = rangeMonthKeys(months, range);
     const keys = months.map((m) => m.key).filter((k) => inRange.has(k));
@@ -142,7 +143,7 @@ export function ArtistsView({ months, aggs }: { months: MonthBucket[]; aggs: Pla
         viewBox="0 0 100 16"
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Minutes per month for ${name}, ${rangeLabel.toLowerCase()}`}
+        aria-label={`Hours per month for ${name}, ${rangeLabel.toLowerCase()}`}
       >
         <path d={d} vectorEffect="non-scaling-stroke" />
       </svg>
@@ -164,36 +165,36 @@ export function ArtistsView({ months, aggs }: { months: MonthBucket[]; aggs: Pla
       aside={
         <CardAside>
           {rangeLabel}
-          {source === 'demo' ? ' - demo' : ''}
+          {source === 'demo' ? ', demo' : ''}
         </CardAside>
       }
     >
-      <div className="tj-grid">
+      <ol className="tj-mini">
         {artists.map((t, i) => (
-          <div key={t.name} className="tj-tile">
+          <li key={t.name}>
             <button
               type="button"
               className="tj-tile-btn"
               aria-pressed={picked === t.name}
               onClick={() => setPicked(picked === t.name ? null : t.name)}
             >
-              <div className="tj-tile-art" style={{ background: artistBackground(t.name) }} />
-              <p className="tj-tile-name">
-                {i + 1}. {t.name}
-              </p>
-              <p className="tj-tile-sub">
-                {fmtMinutes(t.minutes)}
-                {years(t.name)}
-              </p>
+              <span className="tj-rank">{i + 1}</span>
+              <span className="tj-mini-name">
+                {t.name}
+                <em>{years(t.name)}</em>
+              </span>
               {spark(t.name)}
+              <span className="tj-mini-val">{fmtHours(t.minutes)}</span>
             </button>
-          </div>
+            {picked === t.name && <ArtistPanel aggs={aggs} artist={t.name} />}
+          </li>
         ))}
-      </div>
-      <p className="tj-tile-note">
-        Lines show minutes per month in the selected range ({rangeLabel.toLowerCase()}).
+      </ol>
+      {picked && !artists.some((t) => t.name === picked) && <ArtistPanel aggs={aggs} artist={picked} />}
+      <p className="tj-note">
+        Lines show hours per month ({rangeLabel.toLowerCase()}), each scaled to that artist&apos;s own peak.
+        Pick an artist for details.
       </p>
-      {picked && <ArtistPanel aggs={aggs} artist={picked} />}
     </Card>
   );
 }
@@ -222,15 +223,14 @@ export function TracksView({ months, aggs }: { months: MonthBucket[]; aggs: Play
       aside={
         <CardAside>
           {rangeLabel}
-          {source === 'demo' ? ' - demo' : ''}
+          {source === 'demo' ? ', demo' : ''}
         </CardAside>
       }
     >
-      <ol className="tj-mini tj-tracks">
+      <ol className="tj-mini">
         {tracks.map((t, i) => (
           <li key={t.artist + t.name}>
             <span className="tj-rank">{i + 1}</span>
-            <span className="tj-thumb" style={{ background: artistBackground(t.artist) }} />
             <span className="tj-mini-name">
               {t.name}
               <em>
@@ -239,7 +239,7 @@ export function TracksView({ months, aggs }: { months: MonthBucket[]; aggs: Play
                 </button>
               </em>
             </span>
-            <span className="tj-mini-val">{fmtMinutes(t.minutes)}</span>
+            <span className="tj-mini-val">{fmtHours(t.minutes)}</span>
           </li>
         ))}
       </ol>

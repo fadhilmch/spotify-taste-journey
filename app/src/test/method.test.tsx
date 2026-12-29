@@ -7,7 +7,8 @@ describe('MethodView', () => {
     render(<MethodView />);
     expect(screen.getByRole('heading', { name: 'Story chapters' })).toBeInTheDocument();
     expect(screen.getByText(/25% or more/)).toBeInTheDocument();
-    expect(screen.getByText(/10% to 25%/)).toBeInTheDocument();
+    expect(screen.getByText(/at least three times the hours/)).toBeInTheDocument();
+    expect(screen.getByText(/does not say where you were/)).toBeInTheDocument();
     expect(screen.getByText(/30 minutes without a play/)).toBeInTheDocument();
     expect(screen.getByText(/CC BY-NC-SA 3.0/)).toBeInTheDocument();
     // Moved here from the country-map caption.

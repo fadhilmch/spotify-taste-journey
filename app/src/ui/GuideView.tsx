@@ -7,7 +7,7 @@ const STEPS: Array<[string, string]> = [
   ],
   [
     'Pick Extended streaming history',
-    'That covers the lifetime of your account - the regular account data export only covers the past year.',
+    'That covers the lifetime of your account. The regular account data export only covers the past year.',
   ],
   ["Wait for Spotify's email", 'Spotify emails you a download link to a ZIP when your export is ready.'],
   [
@@ -26,9 +26,9 @@ export function GuideView() {
           {parseInfo.files && parseInfo.files > 1 ? ` from ${parseInfo.files} files` : ''}.
         </p>
       )}
-      <Card className="py-[26px]! text-center">
-        <h3 className="m-0 text-[19px] font-extrabold tracking-[-0.02em]">Bring your listening history</h3>
-        <p className="mx-auto mt-2 max-w-[520px] text-[13px] leading-[1.55] text-txt-2">
+      <Card>
+        <h3 className="m-0 text-xl font-extrabold tracking-[-.015em]">Bring your listening history</h3>
+        <p className="mt-2 max-w-[60ch] text-[15px] leading-[1.55] text-ink-2">
           Spotify's app and Recently Played only cover your most recent tracks. The account data export is the
           only way to get your full lifetime timeline. Four steps:
         </p>

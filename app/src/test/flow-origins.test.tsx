@@ -13,13 +13,14 @@ describe('FlowView origins chapter', () => {
 
   it('is locked when no origins exist', () => {
     render(<FlowView aggs={aggs} events={[]} />);
-    expect(screen.getAllByText(/Locked until you add artist origins/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Add artist origins' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Top countries by minutes' })).toBeNull();
   });
 
   it('is not locked after a collection file adds origins', () => {
     useAppStore.setState({ origins: { 'artist a': { country: 'GB', area: null } } });
     render(<FlowView aggs={aggs} events={[]} />);
-    expect(screen.queryByText(/Locked until you add artist origins/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add artist origins' })).toBeNull();
     expect(screen.getByText(/from the collection file you added/i)).toBeInTheDocument();
   });
 
@@ -33,7 +34,7 @@ describe('FlowView origins chapter', () => {
     render(<FlowView aggs={aggs} events={[]} />);
     const list = screen.getByRole('list', { name: 'Top countries by minutes' });
     expect(list.textContent).toMatch(/\d+(\.\d+)?%\s*United Kingdom/);
-    expect(screen.getByText(/Brighter green countries hold more of your minutes/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Stronger colour means more of your minutes/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Darker countries/)).toBeNull();
   });
 });

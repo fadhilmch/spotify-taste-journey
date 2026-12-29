@@ -1,1049 +1,575 @@
-/* Bespoke component CSS: app shell, chart and visualization styles that have
-   no reusable-primitive equivalent. Reusable controls (buttons, chips, tabs,
-   cards, sections, rank rows, checkboxes, file inputs) live in
-   src/ui/primitives.tsx as Tailwind utilities - add new shared patterns there,
-   not here. */
+/* Bespoke component CSS for the tool: app shell, charts and visualizations that have no
+   reusable-primitive equivalent. Reusable controls (buttons, chips, tabs, cards, sections,
+   checkboxes, file inputs) live in src/ui/primitives.tsx as Tailwind utilities - add new shared
+   patterns there, not here. Colours come from tokens.css only. */
 @layer components {
   .tj {
-    background: var(--bg);
-    color: var(--txt);
+    background: var(--paper);
+    color: var(--ink);
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    font-family: 'Plus Jakarta Sans Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
     font-feature-settings: 'tnum' 1;
   }
   .tj * {
     box-sizing: border-box;
   }
   .tj button {
-    font: inherit;
-    color: inherit;
+    font-family: inherit;
     cursor: pointer;
   }
   .tj button:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.45;
   }
   .tj :focus-visible {
-    outline: 2px solid var(--green-soft);
+    outline: 2px solid var(--signal);
     outline-offset: 2px;
-    border-radius: 6px;
   }
 
+  /* ---- Shell ---- */
   .tj-chrome {
     display: flex;
-    flex: 1;
-    min-height: 0;
+    min-height: 100vh;
   }
   .tj-side {
-    flex: 0 0 190px;
-    padding: 26px 16px;
-    background: #0a0a0c;
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    flex: 0 0 200px;
+    padding: 28px 20px;
+    border-right: 1px solid var(--rule);
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 20px;
     position: sticky;
     top: 0;
     align-self: flex-start;
-    min-height: 100vh;
+    height: 100vh;
   }
   .tj-brand {
-    font-size: 17px;
+    margin: 0;
+    font-size: 24px;
     font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-  .tj-brand::before {
-    content: '';
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--green);
-    margin-right: 9px;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
   .tj-nav {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+  }
+  .tj-back {
+    order: 4;
+    margin-top: auto;
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .tj-back:hover {
+    color: var(--signal);
   }
   .tj-demo-pill {
-    margin-top: auto;
-    align-self: flex-start;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #f0b429;
-    border: 1px solid #f0b42955;
-    border-radius: 999px;
-    padding: 4px 10px;
+    order: 3;
+    margin: 0;
+    padding: 3px 8px;
+    border: 1px solid var(--signal);
+    color: var(--signal);
+    font-size: 12px;
+    font-weight: 700;
   }
-
   .tj-main {
     flex: 1;
-    padding: 26px clamp(14px, 4vw, 44px) 32px;
+    min-width: 0;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px clamp(16px, 3.5vw, 48px) 40px;
     display: flex;
     flex-direction: column;
     gap: 18px;
-    min-width: 0;
-    max-width: 1040px;
-    margin: 0 auto;
-    width: 100%;
-  }
-
-  /* Editorial view header: one honest sentence, no filler */
-  .tj-viewhead {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 4px 0 2px;
   }
   .tj-viewhead h2 {
-    margin: 0;
-    font-size: clamp(24px, 3.4vw, 32px);
+    margin: 0 0 8px;
+    max-width: 22ch;
+    font-size: clamp(30px, 4.6vw, 52px);
     font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
   }
   .tj-viewhead p {
     margin: 0;
-    color: var(--txt-2);
-    font-size: 13.5px;
-    line-height: 1.55;
-    max-width: 620px;
+    max-width: 62ch;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .tj-viewbody {
+    animation: tj-rise 0.32s ease-out both;
   }
 
   .tj-sourcebar {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
   }
   .tj-source {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
   }
   .tj-src {
-    border: 1px solid var(--line);
-    background: var(--panel-2);
-    color: var(--txt-2);
-    border-radius: 999px;
-    padding: 9px 18px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 8px 16px;
     font-size: 13px;
     font-weight: 700;
     min-height: 44px;
   }
   .tj-src.is-on {
-    background: var(--txt);
-    color: #000;
-    border-color: var(--txt);
-  }
-  .tj-srcnote {
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--txt-2);
-    max-width: 640px;
+    background: var(--ink);
+    color: var(--paper);
   }
   .tj-ranges {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
   }
-  /* Sections breathe with whitespace + hairlines; boxes only for real units */
-
-  .tj-note {
-    color: var(--txt-2);
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
+  .tj-srcnote,
+  .tj-note,
   .tj-meta {
-    color: var(--txt-2);
-    font-size: 12.5px;
-    line-height: 1.5;
+    margin: 0;
+    max-width: 72ch;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .tj-note + .tj-note,
+  .tj-heat + .tj-note,
+  .tj-stream-legend + .tj-note,
+  .tj-mini + .tj-note {
+    margin-top: 12px;
+  }
+  .tj-note-error {
+    color: var(--signal);
   }
   .tj-meta > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px 10px;
+    gap: 4px 12px;
     cursor: pointer;
     list-style: none;
   }
   .tj-meta > summary::-webkit-details-marker {
     display: none;
   }
-  .tj-meta-how {
-    color: var(--green-soft);
+  .tj-meta-how,
+  .tj-guidelink,
+  .tj-linkbtn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: inherit;
     font-weight: 700;
+    text-align: left;
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-color: var(--signal);
+    text-underline-offset: 3px;
   }
-  .tj-meta > summary:focus-visible {
-    outline: 2px solid var(--green);
-    outline-offset: 2px;
-    border-radius: 4px;
+  .tj-guidelink {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .tj-meta-how:hover,
+  .tj-guidelink:hover,
+  .tj-linkbtn:hover {
+    color: var(--signal);
   }
   .tj-meta-body {
     display: grid;
     gap: 6px;
-    margin: 6px 0 2px;
-    padding: 8px 0 8px 14px;
-    border-left: 2px solid var(--panel);
+    padding: 10px 0;
   }
   .tj-meta-body p {
     margin: 0;
   }
-  .tj-viewbody {
-    animation: tj-view-in 0.32s ease-out both;
+  .tj-lead {
+    margin: 0;
+    max-width: 44ch;
+    font-size: clamp(17px, 1.8vw, 21px);
+    font-weight: 600;
+    line-height: 1.4;
   }
-  @keyframes tj-view-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .tj-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 32px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 2px solid var(--ink);
   }
-  .tj-note-error {
-    color: #ffb4a2;
+  .tj-next p {
+    margin: 0;
+    max-width: 48ch;
+    font-size: 16px;
+    line-height: 1.45;
   }
-  .tj-linkbtn {
-    background: none;
+  .tj-next-btn {
+    min-height: 44px;
+    padding: 10px 20px;
     border: 0;
-    color: var(--green-soft);
-    font-weight: 800;
-    text-decoration: underline;
-    padding: 0;
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 700;
+    transition: background-color 0.15s;
+  }
+  .tj-next-btn:hover {
+    background: var(--signal);
   }
 
-  .tj-chart {
+  /* ---- Shared chart text ---- */
+  .tj-axis {
+    fill: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tj-axis-strong {
+    fill: var(--ink);
+    font-weight: 800;
+  }
+  .tj-grid-line {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  /* A chart that takes whatever height its panel has left; the svg inside is drawn at that size. */
+  .tj-fill {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .tj-fill > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ---- Months ---- */
+  .tj-chart,
+  .tj-disc-bars {
     display: flex;
     align-items: flex-end;
-    /* Gap scales down on narrow screens: with ~125 all-time bars, a fixed
-       3px gap alone can exceed the width and squeeze every bar to zero. */
-    gap: clamp(1px, 0.3vw, 3px);
-    height: 130px;
+    gap: clamp(1px, 0.2vw, 2px);
+    height: clamp(180px, 34vh, 300px);
+    border-bottom: 1px solid var(--ink);
+  }
+  .tj-disc-bars {
+    height: 200px;
   }
   .tj-bar {
     flex: 1;
     min-width: 0;
-    border: 0;
-    border-radius: clamp(1px, 0.35vw, 6px) clamp(1px, 0.35vw, 6px) 2px 2px;
     padding: 0;
-    background: linear-gradient(180deg, #3b3b3b, #2b2b2b);
-    transition: background 0.15s;
+    border: 0;
+    background: var(--ink-2);
   }
   .tj-bar:hover {
-    background: #5a5a5a;
-  }
-  .tj-bar.is-on {
-    background: linear-gradient(180deg, #2be065, #14913f);
-    box-shadow: 0 0 20px rgba(29, 185, 84, 0.45);
+    background: var(--ink);
   }
   .tj-bar.is-dim {
-    opacity: 0.28;
+    background: var(--rule);
+  }
+  .tj-bar.is-on {
+    background: var(--signal);
   }
   .tj-chart-x {
+    position: relative;
+    height: 20px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tj-chart-x > span {
+    position: absolute;
+    top: 4px;
+  }
+  .tj-monthpick {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    color: var(--txt-2);
-    font-size: 11.5px;
-    margin-top: 7px;
-    font-weight: 600;
+    gap: 12px;
+  }
+  .tj-monthpick strong {
+    font-size: 18px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .tj-ribbon {
+    display: flex;
+    gap: 1px;
+    height: 56px;
+  }
+  .tj-ribbon-seg {
+    flex-basis: 0;
+    min-width: 1px;
+    padding: 0;
+    border: 0;
+  }
+  .tj-ribbon-seg.is-on {
+    box-shadow: inset 0 -8px 0 var(--ink);
+  }
+  .tj-era-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2 340px;
+    column-gap: 40px;
+  }
+  .tj-era-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) auto;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 13px;
+    break-inside: avoid;
+  }
+  .tj-era-list-name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tj-era-list-name i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+  }
+  .tj-era-list-when,
+  .tj-era-list-n {
+    color: var(--ink-2);
   }
 
+  /* ---- Ranked rows ---- */
   .tj-mini {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
   .tj-mini li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    padding: 7px 8px;
-    border-radius: 8px;
+    gap: 0 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
   }
-  .tj-mini li:hover {
-    background: var(--panel-2);
+  .tj-mini li:has(> .tj-tile-btn) {
+    padding: 0;
   }
   .tj-rank {
-    width: 18px;
-    text-align: right;
-    color: var(--txt-2);
+    flex: 0 0 22px;
+    color: var(--ink-2);
     font-size: 13px;
-    font-weight: 700;
-    flex: 0 0 auto;
-  }
-  .tj-year {
-    flex: 0 0 auto;
-    min-width: 44px;
-    color: var(--txt-2);
-    font-size: 14px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .tj-nw-fig {
-    margin: 12px 0 0;
-    font-size: 12.5px;
-    color: var(--txt-2);
-  }
-  .tj-nw-fig strong {
-    color: var(--txt);
-  }
-  .tj-nw-svg {
-    display: block;
-    width: 100%;
-    border-radius: 14px;
-    background: var(--panel-2);
-  }
-  .tj-nw-tick {
-    font-size: 9px;
-    fill: var(--txt-2);
-  }
-  .tj-nw-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin-top: 8px;
-  }
-  .tj-nw-key {
-    display: inline-block;
-    width: 14px;
-    height: 3px;
-    margin-right: 6px;
-    vertical-align: middle;
-    border-radius: 2px;
-  }
-  .tj-nw-key.a {
-    background: var(--green-soft);
-  }
-  .tj-nw-key.b {
-    background: var(--txt);
-  }
-  .tj-nw-tick.hot {
-    font-weight: 700;
-    fill: var(--txt);
-  }
-  .tj-river-svg {
-    display: block;
-    width: 100%;
-    max-width: 360px;
-    /* Scales down inside the capped stage instead of overflowing it. */
-    flex: 1 1 0;
-    min-height: 0;
-    margin: 10px auto 0;
-    border-radius: 14px;
-    background: var(--panel-2);
-  }
-  .tj-river-reveal {
-    transform-box: fill-box;
-    transform-origin: top;
-    animation: tj-river-flow 1.2s cubic-bezier(0.45, 0.05, 0.3, 1) both;
-  }
-  .tj-river-name {
-    font-size: 11px;
-    font-weight: 700;
-    fill: #fff;
-    paint-order: stroke;
-    stroke: rgba(0, 0, 0, 0.85);
-    stroke-width: 3.5px;
-    stroke-linejoin: round;
-    animation: tj-river-label 0.6s ease-out both;
-  }
-  @keyframes tj-river-flow {
-    from {
-      transform: scaleY(0);
-    }
-  }
-  @keyframes tj-river-label {
-    from {
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tj-river-reveal,
-    .tj-river-name {
-      animation: none;
-    }
-  }
-  .tj-habit-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 200px;
-    margin: 8px 0 0;
-  }
-  .tj-habit-col {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    height: 100%;
-    min-width: 0;
-  }
-  .tj-habit-bar {
-    width: 100%;
-    border-radius: 3px 3px 0 0;
-    background: var(--txt-2);
-    opacity: 0.45;
-    transition: height 0.6s ease;
-  }
-  .tj-habit-bar.peak {
-    background: #1ed760;
-    opacity: 1;
-  }
-  .tj-habit-lab {
-    height: 18px;
-    font-size: 12px;
-    color: var(--txt-2);
-    white-space: nowrap;
-  }
-  .tj-strip {
-    display: flex;
-    align-items: flex-end;
-    gap: 1px;
-    height: 34px;
-    margin-bottom: 8px;
-  }
-  .tj-strip i {
-    flex: 1 1 0;
-    background: var(--txt-2);
-    opacity: 0.3;
-    border-radius: 1px;
-    transition:
-      opacity 0.4s ease,
-      background-color 0.4s ease;
-  }
-  .tj-strip i.on {
-    background: #1ed760;
-    opacity: 1;
-  }
-  .tj-strip-note {
-    margin: -4px 0 8px;
-    font-size: 11px;
-    color: var(--txt-2);
-  }
-  .tj-flow-locked {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 8px 0 12px;
-  }
-  .tj-flow-locked div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px dashed var(--line);
-    opacity: 0.6;
-    font-size: 13px;
-  }
-  button.tj-flow-locked-btn,
-  .tj-flow-locked button {
-    all: unset;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .tj-flow-locked button:focus-visible {
-    outline: 2px solid #1ed760;
-  }
-  .tj-flow-notice {
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(245, 196, 81, 0.35);
-    background: rgba(245, 196, 81, 0.06);
-  }
-  .tj-flow-links {
-    margin-top: 10px;
-  }
-  .tj-artist-panel {
-    margin-top: 16px;
-    padding: 16px;
-    border-radius: 12px;
-    border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  }
-  .tj-artist-panel h3 {
-    margin: 0 0 6px;
-  }
-  .tj-artist-facts {
-    margin: 0 0 12px;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 4px;
-  }
-  .tj-spark {
-    display: block;
-    width: 100%;
-    height: 48px;
-    margin-bottom: 12px;
-  }
-  .tj-spark path {
-    fill: none;
-    stroke: #1ed760;
-    stroke-width: 2;
-  }
-  .tj-tile:has(.tj-tile-spark) .tj-tile-btn {
-    display: flex;
-    flex-direction: column;
-  }
-  .tj-tile-note {
-    margin: 12px 0 0;
-    font-size: 12px;
-    color: var(--txt-2);
-  }
-  .tj-tile-spark {
-    display: block;
-    width: 100%;
-    height: 22px;
-    margin-top: auto;
-    padding-top: 8px;
-    box-sizing: content-box;
-  }
-  .tj-tile-spark path {
-    fill: none;
-    stroke: var(--green-soft, #1ed760);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    opacity: 0.85;
-  }
-  .tj-tile-btn {
-    all: unset;
-    display: block;
-    cursor: pointer;
-    box-sizing: border-box;
-    width: 100%;
-  }
-  .tj-tile-btn:focus-visible {
-    outline: 2px solid #1ed760;
-    outline-offset: 2px;
-  }
-  .tj-thumb {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    display: block;
-    border-radius: 10px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    font-weight: 600;
   }
   .tj-mini-name {
     flex: 1;
     min-width: 0;
+    font-size: 15px;
     font-weight: 700;
-    font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .tj-mini-name em {
     display: block;
+    color: var(--ink-2);
+    font-size: 13px;
     font-style: normal;
-    color: var(--txt-2);
-    font-size: 12.5px;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-weight: 500;
   }
-  .tj-mini-wrap,
-  .tj-mini-wrap em {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+  .tj-mini-name .tj-linkbtn {
+    font-weight: 500;
   }
   .tj-mini-val {
-    color: var(--txt-2);
-    font-size: 13px;
-    font-weight: 700;
     flex: 0 0 auto;
-  }
-
-  .tj-eras {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-  }
-  .tj-era {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
-    text-align: left;
-    background: var(--panel-2);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 13px;
-    padding: 12px;
-    overflow: hidden;
-  }
-  .tj-era:hover {
-    background: #26262b;
-  }
-  .tj-era .tj-thumb {
-    width: 52px;
-    height: 52px;
-    flex-basis: 52px;
-  }
-  .tj-era-name {
-    font-weight: 800;
-    font-size: 14px;
-    word-break: break-word;
-    max-width: 100%;
-  }
-  .tj-era-when {
-    color: var(--txt-2);
-    font-size: 12px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .tj-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 14px;
-  }
-  .tj-tile {
-    background: var(--panel-2);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 13px;
-    padding: 12px;
-    display: flex;
-  }
-  .tj-tile:hover {
-    background: #26262b;
-  }
-  .tj-tile-art {
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 8px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  }
-  .tj-tile-name {
-    font-weight: 800;
-    font-size: 13.5px;
-    margin-top: 10px;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
-  }
-  .tj-tile-sub {
-    color: var(--txt-2);
-    font-size: 12px;
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
-  .tj-sharewrap {
-    display: flex;
-    gap: 18px;
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .tj-card-canvas {
-    width: 240px;
-    height: auto;
-    border-radius: 16px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-    background: #000;
-  }
-  .tj-cardopts {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 180px;
-    flex: 1;
-  }
-  .tj-player {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: rgba(14, 14, 16, 0.92);
-    backdrop-filter: blur(12px);
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    padding: 12px 20px;
-    position: sticky;
-    bottom: 0;
-    z-index: 30;
-  }
-  /* Soft edge so the next chapter fades out above the bar instead of being cut by it. */
-  .tj-player::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    height: 28px;
-    background: linear-gradient(to top, rgba(10, 10, 12, 0.85), transparent);
-    pointer-events: none;
-  }
-  .tj-player .tj-thumb {
-    width: 46px;
-    height: 46px;
-    flex-basis: 46px;
-  }
-  .tj-player-mid {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .tj-player-title {
-    font-size: 13px;
-    font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tj-player input[type='range'] {
-    width: 100%;
-    accent-color: var(--green);
-    height: 22px;
-  }
-  .tj-play {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    border: 0;
-    flex: 0 0 46px;
-    background: var(--green);
-    color: #000;
     font-size: 15px;
-    font-weight: 900;
-    box-shadow: 0 6px 16px rgba(29, 185, 84, 0.4);
+    font-weight: 700;
   }
-  .tj-play:hover {
-    background: var(--green-soft);
-  }
-
-  .tj-state {
+  .tj-tile-btn {
     display: flex;
-    flex: 1;
-    flex-direction: column;
+    min-width: 0;
     align-items: center;
-    justify-content: center;
     gap: 14px;
-    padding: 32px 20px;
-    text-align: center;
-    color: var(--txt-2);
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
   }
-  .tj-state-title {
-    color: var(--txt);
+  .tj-tile-btn:hover .tj-mini-name,
+  .tj-tile-btn[aria-pressed='true'] .tj-mini-name {
+    color: var(--signal);
+  }
+  .tj-tile-btn .tj-mini-val {
+    width: 64px;
+    text-align: right;
+  }
+  .tj-tile-spark {
+    flex: 0 1 44%;
+    width: 0;
+    min-width: 0;
+    height: 34px;
+  }
+  .tj-tile-spark path,
+  .tj-spark path {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .tj-artist-panel {
+    width: 100%;
+    padding: 6px 0 20px 36px;
+  }
+  .tj-artist-panel h3 {
+    margin: 0 0 8px;
+    font-size: 26px;
     font-weight: 800;
-    font-size: 20px;
     letter-spacing: -0.02em;
   }
-  .tj-state-error .tj-state-title {
-    color: #ffb4a2;
+  .tj-artist-panel button {
+    margin: 12px 12px 0 0;
   }
-  .tj-state-detail {
-    font-size: 13.5px;
-    max-width: 460px;
-    line-height: 1.55;
-  }
-  .tj-onboard {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 30px 4px 24px;
-    max-width: 560px;
-  }
-  .tj-kicker {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--green);
-    margin-bottom: 14px;
-  }
-  .tj-onboard-title {
-    color: var(--txt);
-    font-weight: 800;
-    font-size: clamp(24px, 4vw, 32px);
-    letter-spacing: -0.025em;
-    line-height: 1.18;
-    margin-bottom: 12px;
-  }
-  .tj-onboard-body {
-    font-size: 13.5px;
-    color: var(--txt-2);
-    line-height: 1.6;
-    max-width: 460px;
-    margin-bottom: 22px;
-  }
-  .tj-onboard-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .tj-guidelink {
-    background: none;
-    border: 0;
-    padding: 0;
-    color: var(--txt);
-    font-size: 13px;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-    text-underline-offset: 4px;
-  }
-  .tj-guidelink:hover {
-    color: var(--green);
-    text-decoration-color: var(--green);
-  }
-  .tj-onboard-views {
-    width: 100%;
-    margin-top: 36px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-  }
-  .tj-onboard-views-label {
-    margin: 0 0 12px;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--txt-2);
-  }
-  .tj-onboard-views ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px 28px;
-  }
-  .tj-onboard-views li {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .tj-onboard-views b {
-    color: var(--txt);
-    font-size: 13.5px;
-  }
-  .tj-onboard-views span {
-    color: var(--txt-2);
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
-  .tj-spinner {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 3px solid var(--line);
-    border-top-color: var(--green);
-    animation: tj-spin 0.9s linear infinite;
-  }
-  @keyframes tj-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  .tj-guide-steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .tj-guide-steps li {
-    display: flex;
-    gap: 14px;
-    padding: 12px 0;
-  }
-  .tj-guide-steps li + li {
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-  .tj-guide-num {
-    flex: 0 0 auto;
-    width: 22px;
-    color: var(--txt-2);
-    font-size: 12.5px;
-    font-weight: 700;
-    padding-top: 2px;
-  }
-  .tj-guide-steps b {
-    display: block;
-    font-size: 14px;
-    font-weight: 800;
-  }
-  .tj-guide-steps p {
-    margin-top: 3px;
-    color: var(--txt-2);
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
-  .tj-guide-tag {
-    color: var(--txt-2);
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-  .tj-guide-links {
-    margin-top: 12px;
-    color: var(--txt-2);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-  .tj-guide-links a {
-    color: var(--green-soft);
-    font-weight: 700;
-  }
-
-  /* Story view */
-  .tj-chapters {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .tj-chapter {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    text-align: left;
-    background: var(--panel-2);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 12px;
-    padding: 10px 12px;
-    cursor: pointer;
-  }
-  .tj-chapter:hover {
-    border-color: rgba(29, 185, 84, 0.5);
-  }
-  .tj-chapter-num {
-    font-weight: 800;
-    font-size: 13px;
-    color: var(--green);
-    min-width: 18px;
-  }
-  .tj-chapter-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .tj-chapter-kind {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--green);
-  }
-  .tj-chapter-artist {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--txt);
-  }
-  .tj-chapter-meta {
-    font-size: 12px;
-    color: var(--txt-2);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .tj-artist-facts,
   .tj-facts {
     list-style: none;
-    margin: 10px 0 0;
+    margin: 0 0 12px;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 6px;
-    font-size: 13px;
-    color: var(--txt-2);
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .tj-facts {
+    margin: 14px 0 0;
   }
   .tj-facts strong {
-    color: var(--txt);
+    color: var(--ink);
   }
-  .tj-clock-wrap {
+  .tj-spark {
+    display: block;
+    width: 100%;
+    height: 120px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* ---- Habits ---- */
+  .tj-zone {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .tj-zone select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 10px;
+    border: 1px solid var(--ink-2);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+  .tj-heat {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
+    height: 440px;
   }
-  .tj-clock {
-    width: 280px;
-    max-width: 78vw;
-    height: auto;
+  .tj-heat table {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 1px 3px;
+    font-size: 12px;
   }
-  .tj-clock-wedge {
-    fill: var(--green);
-    cursor: pointer;
-    stroke: #0e0e10;
-    stroke-width: 1.2;
-    transition: opacity 0.12s;
+  .tj-heat thead th,
+  .tj-heat thead td {
+    height: 18px;
+    padding: 0;
+    color: var(--ink-2);
+    font-weight: 500;
+    text-align: left;
   }
-  .tj-clock-wedge:hover {
-    opacity: 1 !important;
+  .tj-heat thead td {
+    width: 40px;
   }
-  .tj-clock-wedge.is-peak {
-    stroke: rgba(255, 255, 255, 0.55);
-    stroke-width: 1.6;
+  .tj-heat tbody th {
+    padding: 0;
+    line-height: 1;
+    font-weight: 600;
+    text-align: left;
   }
-  .tj-clock-wedge.is-sel {
-    stroke: #fff;
-    stroke-width: 2.6;
+  .tj-heat tbody td {
+    position: relative;
+    padding: 0;
+    background: color-mix(in oklab, var(--signal) var(--v), var(--paper-2));
   }
-  .tj-clock-wedge:focus {
-    outline: none;
+  .tj-heat tbody td:hover {
+    outline: 2px solid var(--ink);
   }
-  .tj-clock-wedge:focus-visible {
-    stroke: var(--green-soft);
-    stroke-width: 3;
+  .tj-heat tbody td.quiet::after {
+    content: '';
+    position: absolute;
+    inset: auto -1px 0 0;
+    height: 3px;
+    background: var(--cobalt);
   }
-  .tj-clock-tick {
-    fill: var(--txt-2);
-    font-size: 11px;
-    font-weight: 700;
-    text-anchor: middle;
-    pointer-events: none;
-  }
-  .tj-clock-center {
-    fill: var(--txt);
-    font-size: 19px;
-    font-weight: 800;
-    text-anchor: middle;
-    pointer-events: none;
-  }
-  .tj-clock-sub {
-    fill: var(--txt-2);
-    font-size: 10px;
-    font-weight: 700;
-  }
-  .tj-sub-h {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--txt-2);
-    margin: 14px 0 2px;
-    letter-spacing: 0.02em;
-  }
-  .tj-disc-bars {
+  .tj-heat-key {
     display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 110px;
-    margin: 10px 0 4px;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    flex-shrink: 0;
+    min-height: 20px;
+    margin: 6px 0 0;
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+  .tj-heat-key .zone {
+    margin-left: auto;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .tj-heat-key i {
+    display: inline-block;
+    width: 36px;
+    height: 10px;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+  .tj-heat-key .ramp {
+    background: linear-gradient(90deg in oklab, var(--paper-2), var(--signal));
+  }
+  .tj-heat-key .quiet {
+    height: 3px;
+    vertical-align: 3px;
+    background: var(--cobalt);
   }
   .tj-disc-col {
     flex: 1;
@@ -1051,139 +577,97 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 4px;
-    height: 100%;
     min-width: 0;
-    background: none;
+    height: 100%;
+    padding: 0;
     border: 0;
-    padding: 0 0 2px;
-    cursor: pointer;
-    border-radius: 6px;
-  }
-  .tj-disc-col:focus {
-    outline: none;
-  }
-  .tj-disc-col:focus-visible {
-    outline: 2px solid var(--green-soft);
-    outline-offset: 1px;
-  }
-  .tj-disc-col.is-sel .tj-disc-bar {
-    stroke: #fff;
-    stroke-width: 1.5;
-  }
-  .tj-disc-val {
-    font-size: 10px;
-    font-weight: 800;
-    color: var(--txt);
-    min-height: 12px;
+    background: none;
   }
   .tj-disc-bar {
     width: 100%;
-    border-radius: 3px 3px 0 0;
-    background: var(--green);
+    background: var(--ink-2);
   }
+  .tj-disc-col:hover .tj-disc-bar {
+    background: var(--ink);
+  }
+  .tj-disc-col.is-sel .tj-disc-bar,
   .tj-disc-bar.is-peak {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+    background: var(--signal);
   }
-  .tj-disc-x {
-    font-size: 9.5px;
-    color: var(--txt-2);
+  .tj-disc-val {
+    flex: 0 0 18px;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
     white-space: nowrap;
   }
-  /* Over 100 columns on a phone: 3px gaps alone are wider than the row, which pushed the last tick past the edge. */
-  @media (max-width: 640px) {
-    .tj-disc-bars {
-      gap: 1px;
-    }
-  }
   .tj-disc-detail {
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    margin-top: 10px;
-    padding-top: 4px;
+    margin-top: 14px;
   }
-  .tj-minibar.is-peak {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  .tj-sub-h {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .tj-disc > .tj-chart-x {
+    margin-bottom: 12px;
   }
   .tj-minibars {
     display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 72px;
-    margin: 8px 0 4px;
+    gap: 8px;
+    height: 200px;
   }
   .tj-minibar-col {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
     gap: 4px;
-    height: 100%;
-    min-width: 0;
   }
   .tj-minibar {
     width: 100%;
-    border-radius: 3px 3px 0 0;
-    background: var(--green);
-    opacity: 0.85;
+    background: var(--ink-2);
+  }
+  .tj-minibar.is-peak {
+    background: var(--signal);
   }
   .tj-minibar-x {
-    font-size: 9.5px;
-    color: var(--txt-2);
-    white-space: nowrap;
+    color: var(--ink-2);
+    font-size: 12px;
   }
-  /* World map */
+  @media (max-width: 640px) {
+    .tj-minibars {
+      gap: 4px;
+    }
+    .tj-minibars .tj-disc-val {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+  }
+
+  /* ---- Origins and genres ---- */
   .tj-world {
+    display: block;
     width: 100%;
     height: auto;
-    display: block;
-    border-radius: 12px;
   }
   .tj-world-land {
-    fill: #232329;
-    stroke: #3c3c44;
-    stroke-width: 0.6;
-  }
-  .tj-world-sphere {
-    fill: none;
-    stroke: #3c3c44;
-    stroke-width: 1;
-  }
-  .tj-world-route {
-    fill: none;
-    stroke: var(--green);
-    stroke-width: 1.6;
-    stroke-dasharray: 5 4;
-    opacity: 0.8;
-  }
-  .tj-world-stop {
-    fill: #0e0e10;
-    stroke: var(--green);
-    stroke-width: 1.6;
-  }
-  .tj-world-stopnum {
-    fill: var(--green);
-    font-size: 9px;
-    font-weight: 800;
-    text-anchor: middle;
-    dominant-baseline: central;
+    fill: var(--paper-2);
+    stroke: var(--ink-2);
+    stroke-width: 0.4;
+    vector-effect: non-scaling-stroke;
   }
   .tj-world-pin {
-    cursor: pointer;
-    stroke: rgba(255, 255, 255, 0.9);
-    stroke-width: 1.4;
+    fill: var(--signal);
+    fill-opacity: 0.82;
+    stroke: var(--paper);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
   }
   .tj-world-pin.is-sel {
-    stroke: #fff;
-    stroke-width: 2.6;
-  }
-  .tj-world-pin:focus,
-  .tj-world-pin:focus-visible {
-    outline: none;
-  }
-  .tj-world-pin:focus-visible {
-    stroke: var(--green-soft);
-    stroke-width: 3;
+    fill: var(--cobalt);
   }
   .tj-world-hit {
     fill: transparent;
@@ -1192,119 +676,86 @@
   .tj-world-hit:focus {
     outline: none;
   }
+  .tj-world-hit:focus-visible {
+    stroke: var(--ink);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
   .tj-world-label {
-    fill: #ffffff;
+    fill: var(--ink);
     font-weight: 700;
-    text-anchor: middle;
     paint-order: stroke;
-    stroke: #0e0e10;
-    stroke-width: 3.5px;
+    stroke: var(--paper);
+    stroke-linejoin: round;
     pointer-events: none;
   }
   .tj-country-list {
-    display: flex;
-    flex-direction: column;
+    columns: 2 300px;
+    column-gap: 40px;
   }
-  .tj-country-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    text-align: left;
-    background: none;
-    border: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 12px 4px;
-    min-height: 48px;
-  }
-  .tj-country-row.is-sel {
-    background: var(--panel-2);
-    border-radius: 8px;
-  }
-  .tj-country-name {
-    font-weight: 800;
-    font-size: 14.5px;
-  }
-  .tj-country-meta {
-    margin-left: auto;
-    color: var(--txt-2);
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .tj-map-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 10px;
-  }
-  .tj-map-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--txt-2);
-  }
-  .tj-map-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-
-  /* Spectrum */
-  .tj-stream-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-  }
-  .tj-stream-legend > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--txt-2);
-  }
-  .tj-stream-legend .tj-spectrum-swatch {
-    width: 11px;
-    height: 11px;
-    border-radius: 3px;
-  }
-  .tj-spectrum-row {
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-  }
+  .tj-country-row,
   .tj-spectrum-btn {
     display: flex;
     align-items: center;
     gap: 12px;
     width: 100%;
-    text-align: left;
-    background: none;
+    min-height: 44px;
+    padding: 8px 0;
     border: 0;
-    padding: 12px 4px;
-    min-height: 48px;
+    background: none;
+    color: inherit;
+    text-align: left;
   }
-  .tj-spectrum-btn:hover .tj-spectrum-name {
-    color: var(--green-soft);
+  .tj-country-row,
+  .tj-spectrum-row {
+    border-bottom: 1px solid var(--rule);
+    break-inside: avoid;
   }
-  .tj-spectrum-swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    flex: 0 0 auto;
-  }
+  .tj-country-name,
   .tj-spectrum-name {
-    font-weight: 800;
-    font-size: 14.5px;
-  }
-  .tj-spectrum-share {
-    margin-left: auto;
-    color: var(--txt-2);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
   }
+  .tj-country-row:hover .tj-country-name,
+  .tj-country-row.is-sel .tj-country-name,
+  .tj-spectrum-btn:hover .tj-spectrum-name {
+    color: var(--signal);
+  }
+  .tj-country-meta,
+  .tj-spectrum-share {
+    margin-left: auto;
+    color: var(--ink-2);
+    font-size: 13px;
+    text-align: right;
+  }
+  .tj-stream {
+    display: block;
+    width: 100%;
+    height: clamp(220px, 40vh, 380px);
+  }
+  .tj-stream-layer {
+    stroke: var(--paper);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .tj-stream-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+  .tj-stream-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .tj-spectrum-swatch {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+  }
   .tj-spectrum-caret {
-    color: var(--txt-2);
+    color: var(--ink-2);
     font-size: 12px;
     transition: transform 0.15s;
   }
@@ -1312,193 +763,229 @@
     transform: rotate(90deg);
   }
   .tj-spectrum-detail {
-    padding: 2px 4px 16px 26px;
+    padding: 0 0 16px 26px;
+  }
+
+  /* ---- Share ---- */
+  .tj-sharewrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 28px;
+  }
+  .tj-card-canvas {
+    width: min(360px, 100%);
+    height: auto;
+    border: 1px solid var(--rule);
+  }
+  .tj-cardopts {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
+    min-width: 220px;
   }
-  .tj-stream {
+
+  /* ---- States, guide, method ---- */
+  .tj-state {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 32px 20px;
+    color: var(--ink-2);
+    text-align: center;
+  }
+  .tj-state-title {
+    margin: 0;
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .tj-state-error .tj-state-title {
+    color: var(--signal);
+  }
+  .tj-state-detail {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .tj-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--rule);
+    border-top-color: var(--signal);
+    border-radius: 50%;
+    animation: tj-spin 0.9s linear infinite;
+  }
+  .tj-onboard {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 820px;
+    padding: 24px 0;
+  }
+  .tj-onboard-title {
+    margin: 0 0 16px;
+    font-size: clamp(38px, 6.6vw, 80px);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+  }
+  .tj-onboard-body {
+    margin: 0 0 24px;
+    max-width: 58ch;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .tj-onboard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .tj-onboard-views {
     width: 100%;
-    height: auto;
-    display: block;
+    margin-top: 40px;
   }
-  .tj-stream-month {
-    cursor: pointer;
+  .tj-onboard-views-label {
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--ink);
+    font-weight: 800;
   }
-  .tj-stream-month.is-sel {
-    stroke: #fff;
-    stroke-width: 1.5;
-  }
-
-  @media (max-width: 640px) {
-    .tj-chrome {
-      flex-direction: column;
-    }
-    .tj-side {
-      flex: none;
-      width: 100%;
-      flex-direction: row;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 12px;
-      gap: 8px;
-      position: static;
-      min-height: 0;
-      min-width: 0;
-      border-right: 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-    .tj-brand {
-      font-size: 15px;
-      margin-right: 4px;
-    }
-    .tj-nav {
-      flex-direction: row;
-      flex: 1 1 100%;
-      order: 3;
-      gap: 2px;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      min-width: 0;
-    }
-    .tj-nav::-webkit-scrollbar {
-      display: none;
-    }
-    .tj-demo-pill {
-      margin-top: 0;
-      margin-left: auto;
-    }
-    .tj-main {
-      padding: 16px 12px 20px;
-    }
-    .tj-chart {
-      height: 96px;
-    }
-    .tj-sharewrap {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .tj-card-canvas {
-      align-self: center;
-    }
-    .tj-eras {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-  @media (max-width: 400px) {
-    .tj-mini li {
-      gap: 10px;
-    }
-    .tj-mini .tj-rank {
-      display: none;
-    }
-  }
-
-  /* Motion: subtle, purposeful, and clamped to ~0 by the reduced-motion query below */
-  @keyframes tj-rise {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
-  @keyframes tj-grow {
-    from {
-      transform: scaleY(0);
-    }
-  }
-  @keyframes tj-march {
-    to {
-      stroke-dashoffset: -18;
-    }
-  }
-  .tj-viewhead,
-  .tj-onboard,
-  .tj-state,
-  .tj-spectrum-detail {
-    animation: tj-rise 0.28s ease-out both;
-  }
-  .tj-bar,
-  .tj-disc-bar,
-  .tj-minibar {
-    transform-origin: bottom;
-    animation: tj-grow 0.35s ease-out both;
-  }
-  .tj-src,
-  .tj-era,
-  .tj-tile,
-  .tj-chapter,
-  .tj-country-row,
-  .tj-spectrum-btn,
-  .tj-mini li {
-    transition:
-      background 0.15s ease,
-      color 0.15s ease,
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
-  }
-  .tj-world-route {
-    animation: tj-march 1.4s linear infinite;
-  }
-  .tj-player .tj-thumb,
-  .tj-mini .tj-thumb {
-    transition: background 0.3s ease;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tj *,
-    .tj *::before,
-    .tj *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
-  /* Top countries and the map legend sit in the stage on wide screens and in the chapter text on phones. */
-  .tj-flow-mapfacts {
-    display: none;
-    margin-top: 10px;
-    font-size: 14px;
-    color: var(--txt-2);
-  }
-  .tj-flow-mapfacts ul {
+  .tj-onboard-views ul {
     list-style: none;
-    margin: 0 0 8px;
+    margin: 0;
     padding: 0;
+  }
+  .tj-onboard-views li {
     display: grid;
-    gap: 2px;
+    grid-template-columns: 180px 1fr;
+    gap: 2px 20px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 15px;
   }
-  .tj-flow-mapfacts b {
-    color: var(--txt);
-    font-variant-numeric: tabular-nums;
+  .tj-onboard-views span {
+    color: var(--ink-2);
   }
-  .tj-flow-mapfacts p {
+  .tj-guide-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tj-guide-steps li {
+    display: flex;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .tj-guide-num {
+    flex: 0 0 36px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .tj-guide-steps b {
+    font-size: 16px;
+  }
+  .tj-guide-steps p {
+    margin: 4px 0 0;
+    max-width: 62ch;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .tj-guide-tag,
+  .tj-guide-links {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .tj-guide-links {
+    margin-top: 14px;
+  }
+  .tj-guide-links a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--signal);
+  }
+  .tj-method dl {
     margin: 0;
   }
-  /* Story flow: a sticky stage that morphs while chapters scroll past. */
+  .tj-method dl > div {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 68ch);
+    gap: 2px 20px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .tj-method dt {
+    font-weight: 700;
+  }
+  .tj-method dd,
+  .tj-method ul {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .tj-method ul {
+    display: grid;
+    gap: 6px;
+    max-width: 76ch;
+    padding-left: 18px;
+    list-style: disc;
+  }
+
+  /* ---- Story: a sticky stage that changes while chapters scroll past ---- */
   .tj-flow {
     display: grid;
-    gap: 24px;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 40px;
     align-items: start;
   }
   .tj-flow-left {
     position: sticky;
     top: 16px;
-    max-height: calc(100vh - 40px);
     /* One height for every chapter, so the stage does not jump as the content changes. */
-    min-height: min(600px, calc(100vh - 40px));
+    height: min(760px, calc(100vh - 32px));
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 18px 18px 12px;
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    background: var(--paper);
   }
-  /* Leave room for the player bar on the pages that show it, so the stage is never covered. */
-  :root:has(.tj-player) .tj-flow-left {
-    max-height: calc(100vh - 110px);
-    min-height: min(600px, calc(100vh - 110px));
+  .tj-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    flex: 0 0 34px;
+    margin-bottom: 12px;
+  }
+  .tj-strip i {
+    flex: 1 1 0;
+    background: var(--rule);
+    transition: background-color 0.4s ease;
+  }
+  .tj-strip i.on {
+    background: var(--signal);
+  }
+  .tj-flow-stagewrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
   .tj-flow-stage {
     flex: 1;
@@ -1506,86 +993,47 @@
     display: flex;
     flex-direction: column;
   }
-  /* A chapter with no chart: let the number be the picture instead of leaving an empty card. */
-  .tj-flow-stage.hero {
-    justify-content: center;
-  }
-  .tj-flow-stage.hero .tj-flow-big {
-    font-size: clamp(52px, 9vw, 92px);
-    margin: 6px 0 10px;
-  }
-  .tj-scope {
-    margin: 0 0 12px;
-    font-size: 12px;
-    color: var(--txt-2);
-  }
-  .tj-flow-stage.hero-text .tj-flow-big {
-    font-size: clamp(34px, 5vw, 54px);
-  }
-  .tj-flow-stage.hero-text .tj-flow-big small {
-    display: block;
-    margin-top: 6px;
-  }
   .tj-flow-kicker {
     margin: 0;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--txt-2);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
   }
   .tj-flow-count {
-    margin-left: 8px;
-    opacity: 0.7;
-    font-variant-numeric: tabular-nums;
+    margin-left: 10px;
   }
   .tj-flow-big {
-    margin: 4px 0 6px;
-    font-size: clamp(30px, 6vw, 46px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin: 2px 0 12px;
+    font-size: clamp(44px, 5.4vw, 80px);
     font-weight: 800;
-    line-height: 1.05;
-    color: var(--green-soft);
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.045em;
+    line-height: 1;
   }
   .tj-flow-big small {
-    font-size: 14px;
+    color: var(--ink-2);
+    font-size: 15px;
     font-weight: 600;
-    color: var(--txt-2);
-  }
-  .tj-flow-chart {
-    width: 100%;
-    height: auto;
-    max-height: calc(100vh - 330px);
-    min-height: 140px;
-    display: block;
+    letter-spacing: 0;
+    line-height: 1.3;
   }
   .tj-flow-band {
-    fill: rgb(30 215 96 / 0.12);
+    fill: var(--paper-2);
   }
   .tj-flow-bar {
-    fill: var(--line);
+    fill: var(--ink-2);
   }
-  .tj-flow-bar-partial {
-    fill: var(--panel-2);
-    stroke: var(--line);
+  .tj-flow-bar.on {
+    fill: var(--ink);
+  }
+  .tj-flow-bar-partial,
+  .tj-flow-bar-partial.on {
+    fill: transparent;
+    stroke: var(--ink-2);
     stroke-dasharray: 3 3;
-  }
-  .tj-flow-ax {
-    fill: var(--txt-2);
-    font-size: 12px;
-  }
-  .tj-flow-ax-note {
-    font-size: 10px;
-    opacity: 0.8;
-  }
-  .tj-linkbtn {
-    all: unset;
-    cursor: pointer;
-    color: var(--green-soft);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .tj-linkbtn:focus-visible {
-    outline: 2px solid var(--green-soft);
   }
   .tj-flow-line {
     fill: none;
@@ -1593,41 +1041,191 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .tj-flow-dot {
-    transition: r 0.5s ease;
-  }
   .tj-flow-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 14px;
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: var(--txt-2);
-    min-height: 18px;
+    gap: 2px 18px;
+    flex-shrink: 0;
+    min-height: 20px;
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 13px;
   }
   .tj-flow-legend i {
     display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 6px;
+    width: 14px;
+    height: 4px;
+    margin-right: 7px;
+    vertical-align: 3px;
   }
-  /* One row: Play first, then the chapter pips scrolling sideways, so the rail never eats the stage height. */
+  .tj-river-band {
+    stroke: var(--paper);
+    stroke-width: 1;
+  }
+  .tj-river-reveal {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: tj-grow 1.2s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  }
+  .tj-river-name {
+    animation: tj-fade-in 0.6s ease-out 0.9s both;
+  }
+  .tj-river-name path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+  .tj-river-name circle {
+    fill: var(--ink);
+    stroke: var(--paper);
+  }
+  .tj-river-name text {
+    fill: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .tj-gone {
+    fill: var(--signal);
+    stroke: var(--signal);
+    stroke-width: 0.75;
+  }
+  .tj-gone-name {
+    fill: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 4px;
+  }
+  .tj-flow-stage .tj-heat {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .tj-habit-bars {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: clamp(3px, 0.8vw, 10px);
+  }
+  .tj-habit-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tj-habit-track {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .tj-habit-bar {
+    width: 100%;
+    background: var(--ink-2);
+    transform-origin: bottom;
+    animation: tj-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 14ms + 0.03s);
+  }
+  .tj-habit-col.peak .tj-habit-bar {
+    background: var(--signal);
+  }
+  .tj-habit-lab,
+  .tj-habit-val {
+    flex: 0 0 20px;
+    color: var(--ink-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tj-habit-lab {
+    padding-top: 4px;
+  }
+  .tj-habit-col.peak .tj-habit-val {
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .tj-cmap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tj-cmap-svg {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .tj-cmap-top {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .tj-cmap-top li {
+    display: grid;
+    grid-template-columns: 170px 1fr 48px;
+    align-items: center;
+    gap: 12px;
+    padding: 3px 0;
+  }
+  .tj-cmap-top i {
+    height: 10px;
+    background: var(--signal);
+  }
+  .tj-cmap-top .none {
+    color: var(--ink-2);
+  }
+  .tj-cmap-top .none i {
+    background: var(--rule);
+  }
+  .tj-cmap-top b {
+    text-align: right;
+  }
+  .tj-flow-card {
+    display: flex;
+    justify-content: center;
+  }
+  .tj-flow-card .tj-card-canvas {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* The previous stage fades out on top of the new one instead of vanishing. */
+  .tj-flow-ghost {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    background: var(--paper);
+    animation: tj-stage-out 0.15s ease-in forwards;
+  }
+  .tj-flow-ghost * {
+    animation: none !important;
+  }
+  /* One row: Play first, then the chapter names scrolling sideways, so the rail never eats the stage height. */
   .tj-flow-rail {
     display: flex;
-    gap: 8px;
     align-items: center;
+    gap: 12px;
     flex-shrink: 0;
-    margin-top: auto;
+    margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--rule);
+  }
+  .tj-flow-play {
+    flex-shrink: 0;
   }
   .tj-flow-pips {
     position: relative;
     display: flex;
     flex: 1;
     min-width: 0;
-    gap: 2px;
     align-items: center;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1637,61 +1235,34 @@
     display: none;
   }
   .tj-flow-pip {
-    all: unset;
     flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 9px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: 13px;
     white-space: nowrap;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 28px;
-    padding: 0 8px;
-    border-radius: 14px;
-    font-size: 11px;
-    color: var(--txt-2);
-    transition:
-      background 0.3s ease,
-      color 0.3s ease;
+  }
+  .tj-flow-pip:focus-visible {
+    outline-offset: -3px;
+  }
+  .tj-flow-pip.on {
+    color: var(--ink);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-color: var(--signal);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
   .tj-flow-pipact {
     flex-shrink: 0;
-    margin: 0 2px 0 10px;
-    padding-left: 10px;
-    border-left: 1px solid var(--line);
-    font-size: 10px;
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1px solid var(--rule);
+    color: var(--signal);
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--green-soft);
-  }
-  .tj-flow-pip:focus-visible {
-    outline: 2px solid var(--green-soft);
-  }
-  .tj-flow-pipdot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--line);
-    transition:
-      background 0.3s ease,
-      transform 0.3s ease;
-  }
-  .tj-flow-pip.on {
-    color: var(--txt);
-    background: rgb(30 215 96 / 0.14);
-  }
-  .tj-flow-pip.on .tj-flow-pipdot {
-    background: var(--green-soft);
-    transform: scale(1.5);
-  }
-  .tj-flow-play {
-    flex-shrink: 0;
-  }
-  /* The river is the tallest chart: give it the strip's and the kicker's room. */
-  .tj-flow-left:has(.tj-river-svg) .tj-strip,
-  .tj-flow-left:has(.tj-river-svg) .tj-strip-note,
-  .tj-flow-stage:has(.tj-river-svg) .tj-flow-kicker {
-    display: none;
   }
   .tj-flow-chapters {
     list-style: none;
@@ -1699,161 +1270,86 @@
     padding: 0;
   }
   .tj-flow-chapter {
-    min-height: 62vh;
+    min-height: 66vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 16px 4px;
-    opacity: 0.38;
-    transform: translateY(8px);
-    transition:
-      opacity 0.6s ease,
-      transform 0.6s ease;
+    padding: 16px 0;
+    /* Waiting chapters step back but stay readable (4.5:1 on the title). */
+    color: var(--ink-2);
+    transition: color 0.4s ease;
   }
   .tj-flow-chapter.on {
-    opacity: 1;
-    transform: none;
-  }
-  /* Hand-over: when a chapter becomes the active one its title, text and links settle in one after another. */
-  .tj-flow-chapter.on > * {
-    animation: tj-flow-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .tj-flow-chapter.on > *:nth-child(2) {
-    animation-delay: 0.08s;
-  }
-  .tj-flow-chapter.on > *:nth-child(n + 3) {
-    animation-delay: 0.16s;
-  }
-  /* A new habit stage builds itself: kicker and number first, then bars grow up from the baseline. */
-  .tj-flow-stage > .tj-flow-kicker,
-  .tj-flow-stage > .tj-flow-big {
-    animation: tj-flow-rise 0.45s ease-out both;
-  }
-  .tj-habit-bar {
-    transform-origin: bottom;
-    animation: tj-bar-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 14ms + 0.03s);
-  }
-  @keyframes tj-flow-rise {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes tj-fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-  /* When the year chart comes back after the habit chapters, it fades in instead of popping. */
-  .tj-flow-stage > .tj-flow-chart,
-  .tj-flow-stage > .tj-flow-legend {
-    animation: tj-fade-in 0.5s ease-out both;
-  }
-  /* The river needs the height: drop its long legend (the chapter text says the same). */
-  .tj-flow-stage:has(.tj-river-svg) .tj-flow-legend {
-    display: none;
-  }
-  .tj-flow-stagewrap {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .tj-flow-ghost {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    pointer-events: none;
-    background: var(--panel);
-    animation: tj-stage-out 0.15s ease-in forwards;
-  }
-  .tj-flow-ghost .tj-flow-kicker,
-  .tj-flow-ghost .tj-flow-big {
-    visibility: hidden;
-  }
-  .tj-flow-ghost * {
-    animation: none !important;
-  }
-  @keyframes tj-stage-out {
-    to {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-  }
-  @keyframes tj-bar-grow {
-    from {
-      transform: scaleY(0.08);
-    }
-    to {
-      transform: scaleY(1);
-    }
+    color: var(--ink);
   }
   .tj-flow-chapter h3 {
-    margin: 0 0 8px;
-    font-size: 22px;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+    font-size: clamp(24px, 2.5vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    text-wrap: balance;
   }
   .tj-flow-chapter p {
     margin: 0;
+    max-width: 52ch;
     font-size: 15px;
     line-height: 1.6;
-    color: var(--txt-2);
   }
-  /* Act heading: a wall title between chapters. Not a chapter, so the stage keeps the previous one. */
+  .tj-flow-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
   .tj-flow-act {
     min-height: 60vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 16px 4px;
+    padding: 16px 0;
   }
   .tj-flow-act-kicker {
     margin: 0 0 10px;
-    font-size: 12px;
+    color: var(--signal);
+    font-size: 15px;
     font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--green-soft);
   }
   .tj-flow-act h2 {
     margin: 0 0 14px;
-    font-size: clamp(40px, 6vw, 68px);
+    font-size: clamp(44px, 6vw, 84px);
     font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
   }
   .tj-flow-act-intro {
     margin: 0;
-    max-width: 30ch;
+    max-width: 32ch;
+    color: var(--ink-2);
     font-size: 17px;
     line-height: 1.5;
-    color: var(--txt-2);
+  }
+  /* Top countries sit in the stage on wide screens and in the chapter text on phones. */
+  .tj-flow-mapfacts {
+    display: none;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .tj-flow-mapfacts ul {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
   }
   .tj-flow-end {
-    padding: 8px 0 40vh;
-    max-width: 680px;
-    margin: 0 auto;
-    position: relative;
-    z-index: 2;
+    padding: 8px 0 24px;
   }
   .tj-flow-next {
-    margin-bottom: 16px;
-    padding: 18px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.03);
+    padding: 20px 0;
+    border-top: 2px solid var(--ink);
   }
   .tj-flow-next-title {
-    margin: 0 0 10px;
-    font-size: 18px;
+    margin: 0 0 12px;
+    font-size: 20px;
     font-weight: 800;
   }
   .tj-flow-next-links {
@@ -1864,232 +1360,154 @@
   @media (max-width: 860px) {
     .tj-flow {
       grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-    .tj-flow-stage.hero .tj-flow-big {
-      font-size: 28px;
-      margin: 2px 0;
+      gap: 0;
     }
     .tj-flow-left {
       top: 0;
       z-index: 2;
-      padding: 10px 12px 6px;
-      /* Fixed, so the stage never changes height between chapters (which would move the chapter positions). */
-      height: min(360px, 42vh);
-      min-height: 0;
-      max-height: none;
-      border-radius: 0 0 16px 16px;
+      height: clamp(330px, 58svh, 560px);
+      padding-top: 8px;
+      border-bottom: 1px solid var(--ink);
+    }
+    .tj-strip {
+      display: none;
     }
     .tj-flow-big {
-      font-size: 28px;
-      margin: 2px 0;
+      margin: 0 0 6px;
+      font-size: 34px;
     }
-    .tj-flow-stage .tj-habit-bars {
-      height: min(159px, 19vh);
+    .tj-flow-big small {
+      font-size: 13px;
     }
-    .tj-flow-chart {
-      max-height: 21vh;
-      min-height: 100px;
-    }
-    .tj-flow-left .tj-strip-note {
-      display: none;
+    .tj-flow-legend {
+      font-size: 12px;
+      margin-top: 4px;
     }
     .tj-flow-rail {
       margin-top: 4px;
-      padding-top: 4px;
-    }
-    .tj-flow-ax {
-      font-size: 17px;
+      padding-top: 0;
     }
     .tj-flow-act {
-      min-height: 40vh;
+      min-height: 34vh;
       justify-content: flex-start;
-      padding: 28px 4px 16px;
+      padding: 32px 0 16px;
     }
     .tj-flow-chapter {
-      min-height: 36vh;
+      min-height: 40vh;
       justify-content: flex-start;
-      padding: 28px 4px 16px;
+      padding: 28px 0 16px;
     }
-    /* Headings slide out under a soft edge instead of touching the stage. */
-    .tj-flow-left::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 100%;
-      height: 22px;
-      background: linear-gradient(to bottom, var(--bg), transparent);
-      pointer-events: none;
-    }
-    .tj-flow-end {
-      padding-bottom: 0;
-    }
-    /* Country map: the fixed-height stage holds the map, three countries and the key, never more. */
-    .tj-flow-stage:has(.tj-cmap) {
-      min-height: 0;
-    }
-    .tj-flow-stage .tj-cmap {
-      flex: 1 1 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      margin-top: 2px;
-    }
-    .tj-flow-stage .tj-cmap-svg {
-      flex: 1 1 0;
-      min-height: 0;
-      width: 100%;
-    }
-    /* The shaded map is the picture here: the year strip, the legend line and the country list give way to it. */
-    .tj-flow-left:has(.tj-cmap) .tj-strip,
-    .tj-flow-left:has(.tj-cmap) .tj-strip-note,
-    .tj-flow-stage:has(.tj-cmap) .tj-flow-legend,
     .tj-flow-stage .tj-cmap-top {
       display: none;
     }
     .tj-flow-mapfacts {
       display: block;
     }
-    .tj-flow-stage .tj-cmap-key {
-      margin-top: 6px;
-      padding-top: 6px;
+    .tj-heat {
+      height: 380px;
     }
   }
-  /* Short phones: give the chapter text more of the screen. */
-  @media (max-width: 860px) and (max-height: 720px) {
-    .tj-flow-left {
-      height: min(300px, 40vh);
-      padding-top: 6px;
+
+  @media (max-width: 640px) {
+    .tj-chrome {
+      flex-direction: column;
     }
-    .tj-flow-stage .tj-habit-bars {
-      height: min(120px, 17vh);
+    .tj-side {
+      position: static;
+      flex: none;
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 4px 12px;
+      width: 100%;
+      height: auto;
+      padding: 12px 16px 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--rule);
     }
-    .tj-flow-chart {
-      max-height: 17vh;
-      min-height: 84px;
+    .tj-brand {
+      font-size: 19px;
     }
-    .tj-flow-left .tj-strip-note {
+    .tj-back {
+      order: 0;
+      margin: 0 0 0 auto;
+      min-height: 44px;
+    }
+    .tj-demo-pill {
       display: none;
     }
-  }
-}
-
-@layer components {
-  .tj-lead {
-    margin: 2px 0 0;
-    padding: 2px 0 2px 14px;
-    border-left: 3px solid var(--green);
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--txt);
-    max-width: 620px;
-    animation: tj-rise 0.4s ease-out 0.08s both;
-  }
-  .tj-next {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-    margin: 28px 0 8px;
-    padding: 20px 22px;
-    background: var(--panel);
-    border-radius: 16px;
-    animation: tj-rise 0.4s ease-out both;
-  }
-  .tj-next p {
-    margin: 0;
-    max-width: 520px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--txt);
-  }
-  .tj-next-btn {
-    min-height: 44px;
-    padding: 10px 22px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--green);
-    color: #000;
-    font-weight: 800;
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      transform 0.15s;
-  }
-  .tj-next-btn:hover {
-    background: var(--green-soft);
-  }
-  .tj-next-btn:active {
-    transform: scale(0.97);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tj-lead,
-    .tj-next {
-      animation: none;
+    .tj-nav {
+      order: 5;
+      flex: 1 1 100%;
+      flex-direction: row;
+      min-width: 0;
+      margin-left: -8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tj-main {
+      padding: 16px 16px 32px;
+    }
+    .tj-monthpick strong {
+      font-size: 16px;
+    }
+    .tj-ranges {
+      gap: 6px;
+    }
+    .tj-year-full {
+      display: none;
+    }
+    .tj-tile-spark {
+      flex-basis: 26%;
+    }
+    .tj-artist-panel {
+      padding-left: 0;
+    }
+    .tj-onboard-views li,
+    .tj-method dl > div {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-}
-@layer components {
-  .tj-cmap {
-    margin-top: 6px;
+
+  /* ---- Motion: each one shows a change, and all stop with reduced motion ---- */
+  @keyframes tj-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
   }
-  .tj-cmap-top {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 6px 20px;
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-    font-size: 12px;
-    color: #b3b3b8;
+  @keyframes tj-fade-in {
+    from {
+      opacity: 0;
+    }
   }
-  .tj-cmap-top li {
-    display: grid;
-    grid-template-columns: 50px 1fr;
-    align-items: baseline;
-    min-width: 0;
+  @keyframes tj-stage-out {
+    to {
+      opacity: 0;
+    }
   }
-  .tj-cmap-top li span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  @keyframes tj-grow {
+    from {
+      transform: scaleY(0);
+    }
   }
-  .tj-cmap-top b {
-    color: #fff;
-    font-variant-numeric: tabular-nums;
+  @keyframes tj-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
-  .tj-cmap-key {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 16px;
-    margin: 12px 0 0;
-    padding-top: 10px;
-    border-top: 1px solid #2a2a30;
-    font-size: 11px;
-    color: #b3b3b8;
+  .tj-bar,
+  .tj-disc-bar,
+  .tj-minibar {
+    transform-origin: bottom;
+    animation: tj-grow 0.35s ease-out both;
   }
-  .tj-cmap-key b {
-    color: #fff;
-  }
-  .tj-cmap-scale,
-  .tj-cmap-np {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .tj-cmap-ramp {
-    display: inline-block;
-    width: 56px;
-    height: 8px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, rgba(30, 215, 96, 0.18), rgba(30, 215, 96, 1));
-  }
-  .tj-cmap-swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    border: 1px dashed #7a7a82;
+  @media (prefers-reduced-motion: reduce) {
+    .tj *,
+    .tj *::before,
+    .tj *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

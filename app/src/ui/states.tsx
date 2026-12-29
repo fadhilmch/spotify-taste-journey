@@ -43,15 +43,15 @@ export function Onboarding() {
 
   return (
     <div className="tj-onboard">
-      <Kicker>Private - runs in your browser</Kicker>
-      <p className="tj-onboard-title">Your listening, turned into a journey.</p>
+      <Kicker>Private: it runs in your browser</Kicker>
+      <p className="tj-onboard-title">Your own listening, told the same way.</p>
       <p className="tj-onboard-body">
-        Take the demo for a spin, or drop in your own Spotify export - the ZIP as it came, or its streaming
-        history JSON files (select them all together, they combine into one timeline). Everything is read in
-        this tab only - nothing is uploaded.
+        Open the demo, or pick your own Spotify export: the ZIP as it came, or its streaming history JSON
+        files (select them all together, they combine into one timeline). Everything is read in this tab.
+        Nothing is uploaded.
       </p>
       <div className="tj-onboard-actions">
-        <Button onClick={loadDemo}>Try the demo journey</Button>
+        <Button onClick={loadDemo}>Open the demo</Button>
         <Button variant="ghost" onClick={() => inputRef.current?.click()}>
           Import your export
         </Button>
@@ -82,7 +82,7 @@ export function Onboarding() {
 
 const ONBOARD_VIEWS: Array<[string, string]> = [
   ['Story', 'One scroll through your years: who led, who came back, how you listen.'],
-  ['Month by month', 'Minutes per month and the artists who topped each one.'],
-  ['World', 'Where the artists you play come from, on the map.'],
-  ['Spectrum', 'Your genre mix and how it moves over time.'],
+  ['Month by month', 'Hours per month and the artists who topped each one.'],
+  ['Habits', 'Hours of the day year by year, weekdays, new names and skips.'],
+  ['Origins and genres', 'Where your artists come from and what they play, if you turn the lookup on.'],
 ];

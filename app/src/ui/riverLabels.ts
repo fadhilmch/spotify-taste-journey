@@ -2,20 +2,11 @@ export interface LabelWish {
   artist: string;
   /** Wanted vertical position (the artist's busiest month). */
   y: number;
-  /** Wanted horizontal centre (the middle of the artist's band there). */
-  cx: number;
 }
 
-export interface PlacedLabel {
-  artist: string;
-  text: string;
-  x: number;
-  y: number;
-}
-
-export const LABEL_SIZE = 11;
-export const LABEL_GAP = 15;
-const CHAR_W = 6.4;
+export const LABEL_GAP = 17;
+/** Average glyph width of the 12.5px bold label. */
+const CHAR_W = 7.9;
 
 /** Cut a name so it fits the width, with an ellipsis. */
 export function fitName(name: string, maxW: number): string {
@@ -23,12 +14,13 @@ export function fitName(name: string, maxW: number): string {
   return name.length <= max ? name : `${name.slice(0, max - 1).trimEnd()}…`;
 }
 
+export const nameWidth = (name: string): number => name.length * CHAR_W;
+
 /**
- * Lay every label out inside the picture: centred on its band, kept inside the left and right
- * edges, at least LABEL_GAP apart vertically, and never pushed past the top or bottom. Every
- * wished label gets a place, so none is dropped.
+ * Stack one side's labels: each as close as possible to where it wants to be, at least LABEL_GAP
+ * apart, and never past the top or bottom. Every wished label gets a place, so none is dropped.
  */
-export function placeLabels(wishes: LabelWish[], width: number, top: number, bottom: number): PlacedLabel[] {
+export function placeLabels<T extends LabelWish>(wishes: T[], top: number, bottom: number): T[] {
   const sorted = [...wishes].sort((a, b) => a.y - b.y);
   const ys: number[] = [];
   sorted.forEach((w, i) => {
@@ -40,10 +32,5 @@ export function placeLabels(wishes: LabelWish[], width: number, top: number, bot
     const limit = i === ys.length - 1 ? bottom : ys[i + 1] - LABEL_GAP;
     if (ys[i] > limit) ys[i] = limit;
   }
-  return sorted.map((w, i) => {
-    const text = fitName(w.artist, width - 8);
-    const half = (text.length * CHAR_W) / 2;
-    const x = Math.min(Math.max(w.cx, 4 + half), width - 4 - half);
-    return { artist: w.artist, text, x, y: ys[i] };
-  });
+  return sorted.map((w, i) => ({ ...w, y: ys[i] }));
 }

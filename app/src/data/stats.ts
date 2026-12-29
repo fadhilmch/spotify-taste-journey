@@ -1,9 +1,6 @@
 import type {
   ArtistGenre,
   ArtistTotal,
-  Chapter,
-  ChapterKind,
-  Coverage,
   Era,
   GenreMix,
   MonthBucket,
@@ -11,6 +8,7 @@ import type {
   PlayEvent,
   TrackTotal,
 } from './types';
+import { clockIn, tsMs } from './zone';
 
 export const MONTH_NAMES = [
   'Jan',
@@ -26,10 +24,6 @@ export const MONTH_NAMES = [
   'Nov',
   'Dec',
 ];
-
-export function monthKeyOfTs(ts: string): string {
-  return ts.slice(0, 7);
-}
 
 export function monthLabel(key: string): { label: string; short: string } {
   const [y, m] = key.split('-').map(Number);
@@ -144,52 +138,84 @@ export function genreMix(aggs: PlayAggregate[], genres: Record<string, ArtistGen
   };
 }
 
-export function coverage(aggs: PlayAggregate[], genres: Record<string, ArtistGenre | undefined>): Coverage {
-  let matched = 0;
-  let total = 0;
-  for (const a of aggs) {
-    total += a.ms;
-    const g = genres[a.artist];
-    if (g && g.groups.length > 0) matched += a.ms;
-  }
-  return { matched: Math.round(matched / 60000), total: Math.round(total / 60000) };
-}
-
 export function rangeMonthKeys(months: MonthBucket[], range: string): Set<string> {
   const len = range === '4w' ? 1 : range === '6m' ? 6 : range === '1y' ? 12 : months.length;
   return new Set(months.slice(Math.max(0, months.length - len)).map((m) => m.key));
 }
 
-export function fmtMinutes(min: number): string {
-  if (min >= 60000) return `${(min / 60000).toFixed(1)}k hr`;
-  if (min >= 1000) return `${(min / 1000).toFixed(1)}k min`;
-  return `${Math.round(min)} min`;
+/** Every duration in the app is in hours, so two figures in one list always share a unit. */
+export function fmtHours(min: number): string {
+  if (min === 0) return '0 h';
+  const h = min / 60;
+  if (h > 0 && h < 0.05) return '<0.1 h';
+  return `${h < 100 ? h.toFixed(1) : Math.round(h).toLocaleString('en-US')} h`;
 }
 
 /* ---- Deeper stats over per-play events (extended exports) ---- */
 
-function hourOf(ev: PlayEvent): number {
-  const d = new Date(ev.ts);
-  return Number.isNaN(d.getTime()) ? -1 : d.getHours();
+export interface HourYear {
+  year: string;
+  minutes: number;
+  /** Share (0..1) of the year's minutes in each hour of the day. */
+  share: number[];
+  /** Start hour of the quietest six hours in a row, or null when the year has no clear dip. */
+  quietFrom: number | null;
 }
 
-/** Minutes per hour of day (0-23), local time. -1 hours are dropped. */
-export function hourHistogram(events: PlayEvent[]): number[] {
-  const h = new Array<number>(24).fill(0);
-  for (const ev of events) {
-    const hr = hourOf(ev);
-    if (hr >= 0) h[hr] += ev.ms / 60000;
+export const QUIET_HOURS = 6;
+/** Six even hours would hold 25% of a day. Above this share the year has no clear quiet stretch. */
+const QUIET_MAX_SHARE = 0.15;
+
+function quietStart(share: number[]): number | null {
+  let from = 0;
+  let least = Infinity;
+  for (let h = 0; h < 24; h += 1) {
+    let sum = 0;
+    for (let k = 0; k < QUIET_HOURS; k += 1) sum += share[(h + k) % 24];
+    if (sum < least) [least, from] = [sum, h];
   }
-  return h.map((v) => Math.round(v));
+  return least <= QUIET_MAX_SHARE ? from : null;
 }
 
-/** Minutes per weekday, Monday-first. */
-export function weekdayHistogram(events: PlayEvent[]): number[] {
+/**
+ * Hour of day by year, read in `zone`. The export has no time zone, so one average over all years can
+ * blend rows that do not line up; each year stays its own row. Years with under 100 plays are left out.
+ */
+export function hoursByYear(events: PlayEvent[], zone: string): HourYear[] {
+  const at = clockIn(zone);
+  const by = new Map<string, { plays: number; ms: number[] }>();
+  for (const e of events) {
+    const t = tsMs(e.ts);
+    if (Number.isNaN(t)) continue;
+    const y = e.ts.slice(0, 4);
+    let row = by.get(y);
+    if (!row) by.set(y, (row = { plays: 0, ms: new Array<number>(24).fill(0) }));
+    row.plays += 1;
+    row.ms[at(t).hour] += e.ms;
+  }
+  return [...by.entries()]
+    .filter(([, r]) => r.plays >= 100)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([year, r]) => {
+      const total = r.ms.reduce((a, b) => a + b, 0);
+      const share = r.ms.map((v) => v / total);
+      return { year, minutes: Math.round(total / 60000), share, quietFrom: quietStart(share) };
+    });
+}
+
+/** Hours between two times of day, the short way round the clock. */
+export function hoursApart(a: number, b: number): number {
+  const d = Math.abs(a - b) % 24;
+  return Math.min(d, 24 - d);
+}
+
+/** Minutes per weekday in `zone`, Monday-first. */
+export function weekdayHistogram(events: PlayEvent[], zone: string): number[] {
+  const at = clockIn(zone);
   const w = new Array<number>(7).fill(0);
-  for (const ev of events) {
-    const d = new Date(ev.ts);
-    if (Number.isNaN(d.getTime())) continue;
-    w[(d.getDay() + 6) % 7] += ev.ms / 60000;
+  for (const e of events) {
+    const t = tsMs(e.ts);
+    if (!Number.isNaN(t)) w[at(t).weekday] += e.ms / 60000;
   }
   return w.map((v) => Math.round(v));
 }
@@ -324,10 +350,11 @@ export interface SessionStats {
   activeDays: number;
 }
 
-/** Gap-based sessions: a new session starts after 30+ minutes of silence. */
-export function sessions(events: PlayEvent[], gapMin = 30): SessionStats {
+/** Gap-based sessions: a new session starts after 30+ minutes of silence. Days are counted in `zone`. */
+export function sessions(events: PlayEvent[], zone: string, gapMin = 30): SessionStats {
+  const at = clockIn(zone);
   const times = events
-    .map((e) => new Date(e.ts).getTime())
+    .map((e) => tsMs(e.ts))
     .filter((t) => !Number.isNaN(t))
     .sort((a, b) => a - b);
   if (times.length === 0) return { count: 0, longestMin: 0, activeDays: 0 };
@@ -335,9 +362,9 @@ export function sessions(events: PlayEvent[], gapMin = 30): SessionStats {
   let longest = 0;
   let sessionStart = times[0];
   let prev = times[0];
-  const days = new Set<string>();
+  const days = new Set<number>();
   for (const t of times) {
-    days.add(new Date(t).toDateString());
+    days.add(at(t).day);
     if (t - prev > gapMin * 60000) {
       longest = Math.max(longest, prev - sessionStart);
       count += 1;
@@ -389,48 +416,6 @@ export function mixStats(events: PlayEvent[]): MixStats {
   return { shuffleShare, offlineShare, platforms };
 }
 
-/**
- * Chapters: artist eras with a deterministic story label, the artist's share
- * of listening inside the era window, and its top track there.
- */
-export function chapters(months: MonthBucket[], aggs: PlayAggregate[]): Chapter[] {
-  const eras = artistEras(months, aggs);
-  // Prefix sums over months (sorted, contiguous) replace a per-era months filter.
-  const prefix = [0];
-  for (const m of months) prefix.push(prefix[prefix.length - 1] + m.minutes);
-  const monthIdx = new Map(months.map((m, i) => [m.key, i]));
-  const byArtist = new Map<string, PlayAggregate[]>();
-  for (const a of aggs) {
-    const list = byArtist.get(a.artist);
-    if (list) list.push(a);
-    else byArtist.set(a.artist, [a]);
-  }
-  const seen = new Set<string>();
-  const lastKey = months[months.length - 1]?.key;
-  return eras.map((e, i) => {
-    const windowMin = prefix[monthIdx.get(e.to)! + 1] - prefix[monthIdx.get(e.from)!];
-    const share = windowMin > 0 ? e.minutes / windowMin : 0;
-    const windowAggs = (byArtist.get(e.artist) ?? []).filter((a) => a.month >= e.from && a.month <= e.to);
-    const topTrack = topTracks(windowAggs, 1)[0]?.name ?? null;
-    let kind: ChapterKind;
-    if (i === 0) kind = 'first';
-    else if (seen.has(e.artist)) kind = 'comeback';
-    else if (share >= 0.45) kind = 'takeover';
-    else kind = 'phase';
-    seen.add(e.artist);
-    return {
-      kind,
-      artist: e.artist,
-      from: e.from,
-      to: e.to,
-      minutes: e.minutes,
-      share,
-      topTrack,
-      current: e.to === lastKey && i === eras.length - 1,
-    };
-  });
-}
-
 const LONG_MONTHS = [
   'January',
   'February',
@@ -451,7 +436,7 @@ export function monthYearOf(ts: string): string {
   return `${LONG_MONTHS[m - 1] ?? ts.slice(5, 7)} ${ts.slice(0, 4)}`;
 }
 
-const byTime = (a: PlayEvent, b: PlayEvent) => new Date(a.ts).getTime() - new Date(b.ts).getTime();
+const byTime = (a: PlayEvent, b: PlayEvent) => tsMs(a.ts) - tsMs(b.ts);
 
 export interface LoopStats {
   /** Runs of the same track played back to back, `minRun` plays or more, each within `gapMin` of the last. */
@@ -461,7 +446,7 @@ export interface LoopStats {
 }
 
 export function loopStats(events: PlayEvent[], minRun = 5, gapMin = 30): LoopStats {
-  const sorted = events.filter((e) => !Number.isNaN(new Date(e.ts).getTime())).sort(byTime);
+  const sorted = events.filter((e) => !Number.isNaN(tsMs(e.ts))).sort(byTime);
   const byYear = new Map<string, number>();
   let runs = 0;
   let longest: LoopStats['longest'] = null;
@@ -485,104 +470,19 @@ export function loopStats(events: PlayEvent[], minRun = 5, gapMin = 30): LoopSta
       cur !== undefined &&
       cur.artist === prev.artist &&
       cur.track === prev.track &&
-      new Date(cur.ts).getTime() - new Date(prev.ts).getTime() <= gapMin * 60000;
+      tsMs(cur.ts) - tsMs(prev.ts) <= gapMin * 60000;
     if (!same) {
       close(i);
       start = i;
     }
   }
-  const ys = [...byYear.keys()].sort();
+  // Every year of the history, so a year without a run shows as zero.
   const filled: Array<{ year: string; runs: number }> = [];
-  if (ys.length > 0) {
-    for (let y = Number(ys[0]); y <= Number(ys[ys.length - 1]); y += 1) {
+  if (runs > 0) {
+    const lastYear = Number(sorted[sorted.length - 1].ts.slice(0, 4));
+    for (let y = Number(sorted[0].ts.slice(0, 4)); y <= lastYear; y += 1) {
       filled.push({ year: String(y), runs: byYear.get(String(y)) ?? 0 });
     }
   }
   return { runs, longest, byYear: filled };
-}
-
-export interface AlbumStats {
-  /** Distinct artist + album pairs. */
-  albums: number;
-  /** Albums where `minTracks` or more different tracks were played. */
-  wide: number;
-  top: Array<{ artist: string; album: string; tracks: number; minutes: number }>;
-  /** Per year: albums with `minTracks`+ different tracks played in that year. */
-  byYear: Array<{ year: string; wide: number }>;
-}
-
-export function albumStats(events: PlayEvent[], minTracks = 8): AlbumStats {
-  const all = new Map<string, { artist: string; album: string; tracks: Set<string>; ms: number }>();
-  const perYear = new Map<string, Map<string, Set<string>>>();
-  for (const e of events) {
-    if (!e.album) continue;
-    const key = `${e.artist}\u0000${e.album}`;
-    const cur = all.get(key) ?? { artist: e.artist, album: e.album, tracks: new Set<string>(), ms: 0 };
-    cur.tracks.add(e.track);
-    cur.ms += e.ms;
-    all.set(key, cur);
-    const y = e.ts.slice(0, 4);
-    const ym = perYear.get(y) ?? new Map<string, Set<string>>();
-    const set = ym.get(key) ?? new Set<string>();
-    set.add(e.track);
-    ym.set(key, set);
-    perYear.set(y, ym);
-  }
-  const wideList = [...all.values()].filter((v) => v.tracks.size >= minTracks);
-  const top = wideList
-    .sort((a, b) => b.ms - a.ms || a.album.localeCompare(b.album))
-    .slice(0, 3)
-    .map((v) => ({
-      artist: v.artist,
-      album: v.album,
-      tracks: v.tracks.size,
-      minutes: Math.round(v.ms / 60000),
-    }));
-  const byYear = [...perYear.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([year, m]) => ({ year, wide: [...m.values()].filter((t) => t.size >= minTracks).length }));
-  return { albums: all.size, wide: wideList.length, top, byYear };
-}
-
-export interface StartStats {
-  hasStarts: boolean;
-  /** Shares of plays, 0..1. Chosen = clickrow, playbtn or backbtn. */
-  chosen: number;
-  carried: number;
-  forward: number;
-  byYear: Array<{ year: string; plays: number; rate: number }>;
-}
-
-export const isChosenStart = (r: string | null): boolean =>
-  r === 'clickrow' || r === 'playbtn' || r === 'backbtn';
-
-export function startStats(events: PlayEvent[]): StartStats {
-  const known = events.filter((e) => e.reasonStart !== null);
-  if (known.length === 0) return { hasStarts: false, chosen: 0, carried: 0, forward: 0, byYear: [] };
-  const yr = new Map<string, { plays: number; chosen: number }>();
-  let chosen = 0;
-  let carried = 0;
-  let forward = 0;
-  for (const e of known) {
-    const c = isChosenStart(e.reasonStart);
-    if (c) chosen += 1;
-    else if (e.reasonStart === 'trackdone') carried += 1;
-    else if (e.reasonStart === 'fwdbtn') forward += 1;
-    const y = e.ts.slice(0, 4);
-    const cur = yr.get(y) ?? { plays: 0, chosen: 0 };
-    cur.plays += 1;
-    if (c) cur.chosen += 1;
-    yr.set(y, cur);
-  }
-  const n = known.length;
-  return {
-    hasStarts: true,
-    chosen: chosen / n,
-    carried: carried / n,
-    forward: forward / n,
-    byYear: [...yr.entries()]
-      .filter(([, v]) => v.plays >= 100)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([year, v]) => ({ year, plays: v.plays, rate: v.chosen / v.plays })),
-  };
 }

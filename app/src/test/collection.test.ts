@@ -119,11 +119,3 @@ describe('store.loadCollection', () => {
     expect(useAppStore.getState().collectionStats).toBeNull();
   });
 });
-
-describe('fmtMinutes', () => {
-  it('rounds fractional minutes instead of printing float noise', async () => {
-    const { fmtMinutes } = await import('../data/stats');
-    expect(fmtMinutes(723.8640000000003)).toBe('724 min');
-    expect(fmtMinutes(8600)).toBe('8.6k min');
-  });
-});

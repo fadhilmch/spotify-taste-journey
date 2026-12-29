@@ -25,8 +25,12 @@ describe('takeaway', () => {
     expect(takeaway('journey', aggs, months).lead).toContain('led by Old');
   });
   it('states the longest run on top', () => {
-    expect(takeaway('story', aggs, months).lead).toBe(
-      'Steady held the top spot for 3 months in a row, your longest stretch.',
+    expect(takeaway('journey', aggs, months).lead).toBe(
+      'Mar 2019 was your biggest month, 5.0 h, led by Old. Steady held the top spot longest, 3 months in a row.',
+    );
+    const one = [mk('2020-01', 'A', 'x', 60), mk('2020-02', 'B', 'y', 90)];
+    expect(takeaway('journey', one, buildMonths(one)).lead).toContain(
+      'No artist stayed on top for more than one month in a row.',
     );
   });
   it('states concentration of artists and tracks', () => {
@@ -35,20 +39,20 @@ describe('takeaway', () => {
   });
   it('phrases artists plainly when there are fewer than ten', () => {
     expect(takeaway('artists', aggs, months).lead).toBe(
-      'Steady is first with 500 min, 51% of the minutes in this range.',
+      'Steady is first with 8.3 h, 51% of the minutes in this range.',
     );
   });
   it('only states a genre finding when most minutes have a genre', () => {
     const g = { Old: { groups: ['Rock'] }, Steady: { groups: ['Jazz'] } } as never;
-    expect(takeaway('genres', aggs, months, g).lead).toContain('Jazz is your biggest group');
-    expect(takeaway('genres', aggs, months, {}).lead).toBeNull();
+    expect(takeaway('map', aggs, months, g).lead).toContain('Jazz is your biggest group');
+    expect(takeaway('map', aggs, months, {}).lead).toBeNull();
   });
   it('is empty for no data and for pages with no honest single finding', () => {
     expect(takeaway('artists', [], []).lead).toBeNull();
     expect(takeaway('map', aggs, months).lead).toBeNull();
   });
   it('never gives a reason for a change', () => {
-    const views: View[] = ['rediscover', 'journey', 'story', 'artists', 'tracks'];
+    const views: View[] = ['flow', 'journey', 'story', 'map', 'artists', 'tracks'];
     for (const v of views)
       expect(takeaway(v, aggs, months).lead ?? '').not.toMatch(/because|due to|since you/i);
   });
@@ -62,14 +66,7 @@ describe('NEXT_STEP', () => {
       seen.push(v);
       v = NEXT_STEP[v]!.to;
     }
-    expect(seen).toEqual(['flow', 'rediscover', 'journey', 'story', 'map', 'genres', 'artists', 'tracks']);
+    expect(seen).toEqual(['flow', 'journey', 'story', 'map', 'artists', 'tracks']);
     expect(v).toBe('share');
-  });
-});
-
-describe('rediscover takeaway', () => {
-  it('skips the exploration line when no year brought new artists', () => {
-    const flat = [mk('2019-01', 'A', 'x', 100), mk('2020-01', 'A', 'x', 100), mk('2021-01', 'A', 'x', 100)];
-    expect(takeaway('rediscover', flat, buildMonths(flat)).lead).toBeNull();
   });
 });

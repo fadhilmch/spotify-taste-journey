@@ -11,68 +11,24 @@ import {
 import { normalizeArtistName } from '../data/genreService';
 import { buildNarrative, type Narrative } from '../data/narrative';
 import { ACTS, storyActs, type StoryItem } from '../data/acts';
+import { buildMonths } from '../data/stats';
 import type { ArtistOrigin, PlayAggregate, PlayEvent } from '../data/types';
 import { useAppStore } from '../state/store';
 import { River } from './River';
 import { Button } from './primitives';
 import { CountryMap } from './CountryMap';
-
-const COLORS = ['#1ed760', '#f5c451', '#7aa7ff'];
-const W = 640;
-const H = 300;
-const PAD_X = 28;
-const BASE = H - 34;
-const TOP = 16;
-/** The yearly bars are a quiet band in the lower part of the plot; the artist lines own the part above. */
-const BAND = (BASE - TOP) * 0.35;
-const LINE_TOP = TOP + 14;
-const LINE_BASE = BASE - BAND - 22;
-const SLOTS = 3;
-const DURATION = 950;
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
-
-function ease(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-/** Smoothly move a numeric vector to its target. Jumps at once when motion is reduced. */
-function useTween(target: number[], zeroIndex?: number): number[] {
-  const [value, setValue] = React.useState<number[]>(target);
-  const valueRef = React.useRef<number[]>(target);
-
-  React.useEffect(() => {
-    const to = target;
-    const from = (valueRef.current.length === to.length ? valueRef.current : to).slice();
-    // The headline number counts up from zero in each chapter, so a new unit never shows a value from the old one.
-    if (zeroIndex !== undefined) from[zeroIndex] = 0;
-    const reduced = prefersReducedMotion();
-    let raf = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = reduced ? 1 : Math.min(1, (now - start) / DURATION);
-      const e = ease(t);
-      const next = to.map((v, i) => from[i] + (v - from[i]) * e);
-      valueRef.current = next;
-      setValue(next);
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
-
-  return value;
-}
+import { HourHeat } from './HourHeat';
+import { LeftBehind } from './LeftBehind';
+import { ShareCanvas } from './ShareView';
+import { chapterVector, LINE_COLORS, prefersReducedMotion, useTween, YearChart } from './YearChart';
+import { ZoneSelect } from './ZoneSelect';
 
 function fmtBig(n: number): string {
   return Math.round(n).toLocaleString('en-US');
 }
 
 function barStyle(v: number, max: number, i: number): React.CSSProperties {
-  return { height: `${Math.max(2, (v / max) * 100)}%`, ['--i' as string]: i };
+  return { height: `calc((100% - 20px) * ${v / max})`, ['--i' as string]: i };
 }
 
 function Kicker({ item, chapter, total }: { item: StoryItem; chapter: number; total: number }) {
@@ -87,26 +43,37 @@ function Kicker({ item, chapter, total }: { item: StoryItem; chapter: number; to
   );
 }
 
+/** The card as it stands, so the last chapter ends on a picture. */
+function CardStage({ aggs, artist }: { aggs: PlayAggregate[]; artist: string | null }) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const months = React.useMemo(() => buildMonths(aggs), [aggs]);
+  return (
+    <div className="tj-fill tj-flow-card">
+      <ShareCanvas months={months} aggs={aggs} range="all" focus={artist} canvasRef={canvasRef} />
+    </div>
+  );
+}
+
 function HabitStage({
   beat,
   item,
   chapter,
   total,
+  aggs,
+  cardArtist,
 }: {
   beat: HabitBeat;
   item: StoryItem;
   chapter: number;
   total: number;
+  aggs: PlayAggregate[];
+  cardArtist: string | null;
 }) {
+  const zone = useAppStore((st) => st.zone);
   const max = Math.max(1, ...beat.values);
-  const stageClass =
-    beat.values.length > 0 || beat.map || beat.river
-      ? 'tj-flow-stage'
-      : String(beat.big).length > 6
-        ? 'tj-flow-stage hero hero-text'
-        : 'tj-flow-stage hero';
+  const suffix = beat.id === 'habit-skips' ? '%' : '';
   return (
-    <div className={stageClass}>
+    <div className="tj-flow-stage">
       <p className="sr-only" role="status">
         {beat.title}. {beat.big} {beat.unit}.
       </p>
@@ -115,26 +82,27 @@ function HabitStage({
         <span>{beat.big}</span> <small>{beat.unit}</small>
       </p>
       {beat.map && <CountryMap data={beat.map} />}
+      {beat.kind === 'origins' && <CountryMap />}
       {beat.river && <River data={beat.river} />}
+      {beat.hours && <HourHeat rows={beat.hours} zone={zone} />}
+      {beat.gone && <LeftBehind gone={beat.gone} />}
+      {beat.kind === 'share' && <CardStage aggs={aggs} artist={cardArtist} />}
       {beat.values.length > 0 && (
         <div className="tj-habit-bars" role="img" aria-label={`${beat.title}. ${beat.caption}`}>
           {beat.values.map((v, i) => (
-            <div key={i} className="tj-habit-col">
-              <div
-                className={i === beat.peak ? 'tj-habit-bar peak' : 'tj-habit-bar'}
-                style={barStyle(v, max, i)}
-              />
+            <div key={i} className={i === beat.peak ? 'tj-habit-col peak' : 'tj-habit-col'}>
+              <div className="tj-habit-track">
+                <span className="tj-habit-val">
+                  {beat.values.length <= 12 && Math.round(v).toLocaleString('en-US') + suffix}
+                </span>
+                <div className="tj-habit-bar" style={barStyle(v, max, i)} />
+              </div>
               <span className="tj-habit-lab">{beat.labels[i]}</span>
             </div>
           ))}
         </div>
       )}
-      {beat.kind === 'share' && (
-        <p className="tj-flow-legend">
-          <span>Top artist, top track and hours. Nothing leaves this device unless you save it.</span>
-        </p>
-      )}
-      {beat.kind !== 'origins' && beat.kind !== 'share' && LEGENDS[beat.id] && (
+      {LEGENDS[beat.id] && (
         <p className="tj-flow-legend">
           <span>{LEGENDS[beat.id]}</span>
         </p>
@@ -145,7 +113,12 @@ function HabitStage({
 
 const LEGENDS: Record<string, string> = {
   'habit-river': 'Each band is an artist. Width is minutes per month.',
-  'habit-countrymap': 'Brighter green countries hold more of your minutes. Grey ones hold none.',
+  'habit-countrymap': 'Stronger colour means more of your minutes. Plain countries hold none.',
+  'habit-skips': 'Share of plays ended on the forward button.',
+  'habit-new': 'Artists heard for the first time, per year. The chapter year is highlighted.',
+  'habit-loops': 'Runs of one track, per year.',
+  'habit-returned':
+    'Each row is one artist, scaled to its own busiest month. The line runs on after the last play.',
 };
 
 function Stage({
@@ -161,31 +134,9 @@ function Stage({
   chapter: number;
   total: number;
 }) {
-  const { years, beats, series } = story;
-  const n = years.length;
-  const beat = beats[active];
-  const maxHpm = Math.max(1, ...years.map((y) => y.hoursPerMonth));
-  const x = (k: number) => PAD_X + (k * (W - 2 * PAD_X)) / Math.max(1, n - 1);
-  const y = (f: number) => LINE_BASE - f * (LINE_BASE - LINE_TOP);
-
-  const lineMax = Math.max(1, ...beat.artists.flatMap((a) => series[a] ?? []));
-  // Target vector: [from, to, big, alpha*3, line values*3*n]
-  const target = React.useMemo(() => {
-    const v: number[] = [beat.from, beat.to, beat.big];
-    const names = beat.artists;
-    const max = Math.max(1, ...names.flatMap((a) => series[a] ?? []));
-    for (let s = 0; s < SLOTS; s += 1) v.push(names[s] ? 1 : 0);
-    for (let s = 0; s < SLOTS; s += 1) {
-      const vals = names[s] ? (series[names[s]] ?? []) : new Array<number>(n).fill(0);
-      for (let k = 0; k < n; k += 1) v.push((vals[k] ?? 0) / max);
-    }
-    return v;
-  }, [beat, series, n]);
+  const beat = story.beats[active];
+  const target = React.useMemo(() => chapterVector(story, active), [story, active]);
   const cur = useTween(target, 2);
-  const from = cur[0];
-  const to = cur[1];
-  const big = cur[2];
-
   return (
     <div className="tj-flow-stage">
       <p className="sr-only" role="status">
@@ -193,84 +144,16 @@ function Stage({
       </p>
       <Kicker item={item} chapter={chapter} total={total} />
       <p className="tj-flow-big">
-        <span>{fmtBig(big)}</span> <small>{beat.unit}</small>
+        <span>{fmtBig(cur[2])}</span> <small>{beat.unit}</small>
       </p>
-      <svg
-        className="tj-flow-chart"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`Artist hours per year above, all listening per month below, with ${beat.artists.join(' and ') || 'no artist'} highlighted. ${beat.title}.`}
-      >
-        <rect
-          className="tj-flow-band"
-          x={x(from) - 14}
-          y={TOP - 8}
-          width={Math.max(0, x(to) - x(from)) + 28}
-          height={BASE - TOP + 12}
-          rx={10}
-        />
-        {years.map((yr, k) => {
-          // With no artist lines (prologue, quiet year) the bars are the chart and take the full height.
-          const h = (yr.hoursPerMonth / maxHpm) * (beat.artists.length > 0 ? BAND : BASE - TOP);
-          return (
-            <rect
-              key={yr.year}
-              className={yr.partial ? 'tj-flow-bar tj-flow-bar-partial' : 'tj-flow-bar'}
-              x={x(k) - 11}
-              y={BASE - h}
-              width={22}
-              height={h}
-              rx={3}
-            />
-          );
-        })}
-        {beat.artists.length > 0 && (
-          <text className="tj-flow-ax tj-flow-ax-note" x={PAD_X - 14} y={BASE - BAND - 6}>
-            All listening, h/month
-          </text>
-        )}
-        {beat.artists.length > 0 && (
-          <text className="tj-flow-ax tj-flow-ax-note" x={PAD_X - 14} y={TOP + 6}>
-            {Math.round(lineMax)} h
-          </text>
-        )}
-        {years.map((yr, k) => (
-          <text key={yr.year} className="tj-flow-ax" x={x(k)} y={H - 10} textAnchor="middle">
-            {n > 8 && k % 2 === 1 && k !== n - 1 ? '' : yr.year.slice(n > 8 ? 2 : 0)}
-            {yr.partial ? '*' : ''}
-          </text>
-        ))}
-        {Array.from({ length: SLOTS }, (_, s) => {
-          const base = 3 + SLOTS + s * n;
-          const d = Array.from(
-            { length: n },
-            (_, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(cur[base + k]).toFixed(1)}`,
-          ).join(' ');
-          const alpha = cur[3 + s];
-          return (
-            <g key={s} style={{ opacity: alpha }}>
-              <path className="tj-flow-line" d={d} style={{ stroke: COLORS[s] }} />
-              {Array.from({ length: n }, (_, k) => (
-                <circle
-                  key={k}
-                  className="tj-flow-dot"
-                  cx={x(k)}
-                  cy={y(cur[base + k])}
-                  r={k >= beat.from && k <= beat.to ? 4.5 : 0}
-                  style={{ fill: COLORS[s] }}
-                />
-              ))}
-            </g>
-          );
-        })}
-      </svg>
+      <YearChart story={story} active={active} cur={cur} />
       <p className="tj-flow-legend">
         {beat.artists.length === 0 ? (
-          <span>Bars: average hours per month, by year. * marks a year the history only partly covers.</span>
+          <span>* The history covers only part of this year.</span>
         ) : (
           beat.artists.map((a, k) => (
             <span key={a}>
-              <i style={{ background: COLORS[k] }} />
+              <i style={{ background: LINE_COLORS[k] }} />
               {a}
             </span>
           ))
@@ -334,6 +217,7 @@ function MonthStrip({
 export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: PlayEvent[] }) {
   const story = React.useMemo(() => buildNarrative(aggs), [aggs]);
   const artistChapter = useAppStore((st) => st.artistChapter);
+  const zone = useAppStore((st) => st.zone);
   const collectionOrigins = useAppStore((st) => st.origins);
   const genres = useAppStore((st) => st.genres);
   // Countries from MusicBrainz lookups (or the demo) first, then the collection file on top.
@@ -348,7 +232,7 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
     return { ...merged, ...collectionOrigins };
   }, [genres, collectionOrigins]);
   const extras = React.useMemo(() => {
-    const list: HabitBeat[] = [...buildHabitBeats(events, aggs)];
+    const list: HabitBeat[] = [...buildHabitBeats(events, aggs, zone)];
     // Name the source the countries came from: the collection file wins, since it overlays the rest.
     const from = Object.keys(collectionOrigins).length > 0 ? 'file' : genresAreDemo ? 'demo' : 'lookup';
     const cm = buildCountryMapBeat(aggs, origins, from);
@@ -359,7 +243,7 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
     if (art) list.push(art);
     list.push(ORIGINS_BEAT, SHARE_BEAT);
     return list;
-  }, [events, aggs, artistChapter, origins, collectionOrigins, genresAreDemo]);
+  }, [events, aggs, zone, artistChapter, origins, collectionOrigins, genresAreDemo]);
   const items = React.useMemo(() => (story ? storyActs(story.beats, extras) : []), [story, extras]);
   const total = items.length;
   const [active, setActive] = React.useState(0);
@@ -523,7 +407,15 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
     return it.kind === 'year' ? (
       <Stage story={story} active={storyIndex(it.beat)} item={it} chapter={chapter} total={total} />
     ) : (
-      <HabitStage key={it.beat.id} beat={it.beat} item={it} chapter={chapter} total={total} />
+      <HabitStage
+        key={it.beat.id}
+        beat={it.beat}
+        item={it}
+        chapter={chapter}
+        total={total}
+        aggs={aggs}
+        cardArtist={cardArtist}
+      />
     );
   };
   return (
@@ -567,7 +459,6 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
                       goTo(i);
                     }}
                   >
-                    <span className="tj-flow-pipdot" />
                     {it.beat.label}
                   </button>
                 </React.Fragment>
@@ -598,33 +489,6 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
                   className={i === active ? 'tj-flow-chapter on' : 'tj-flow-chapter'}
                 >
                   <h3>{b.title}</h3>
-                  {x?.kind === 'origins' && !hasOrigins && (
-                    <div
-                      className="tj-flow-locked"
-                      aria-label="World and Spectrum, locked until you add artist origins"
-                    >
-                      <div>
-                        <strong>World</strong>
-                        <span>Locked until you add artist origins</span>
-                      </div>
-                      <div>
-                        <strong>Spectrum</strong>
-                        <span>Locked until you add artist origins</span>
-                      </div>
-                    </div>
-                  )}
-                  {x?.kind === 'origins' && hasOrigins && (
-                    <div className="tj-flow-locked" aria-label="World and Spectrum pages">
-                      <button type="button" onClick={() => setView('map')}>
-                        <strong>World</strong>
-                        <span>Open the page</span>
-                      </button>
-                      <button type="button" onClick={() => setView('genres')}>
-                        <strong>Spectrum</strong>
-                        <span>Open the page</span>
-                      </button>
-                    </div>
-                  )}
                   {x?.kind === 'origins' && hasOrigins && (
                     <div className="tj-flow-notice">
                       <p>
@@ -632,12 +496,12 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
                           ? 'This demo already has sample origins loaded. Nothing is sent anywhere.'
                           : originsFromFile
                             ? 'Artist countries are on this device from the collection file you added. Nothing is sent anywhere.'
-                            : 'Artist origins are already on this device from a lookup you ran. Nothing new is sent unless you start the lookup again on the World page.'}{' '}
-                        The results are on the World and Spectrum pages.
+                            : 'Artist origins are already on this device from a lookup you ran. Nothing new is sent unless you start the lookup again.'}{' '}
+                        The results are on the Origins and genres page.
                       </p>
                       <div className="tj-flow-links">
-                        <Button variant="ghost" onClick={() => goTo(i + 1)}>
-                          Skip
+                        <Button variant="ghost" onClick={() => setView('map')}>
+                          Open Origins and genres
                         </Button>
                       </div>
                     </div>
@@ -671,11 +535,9 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
                       <p>{LEGENDS[b.id]}</p>
                     </div>
                   )}
-                  {x?.kind === 'returned' && (
+                  {x?.hours && (
                     <div className="tj-flow-links">
-                      <Button variant="ghost" onClick={() => setView('rediscover')}>
-                        See who and when
-                      </Button>
+                      <ZoneSelect />
                     </div>
                   )}
                   {x?.kind === 'artist' && x.artist && (
@@ -714,9 +576,6 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
                       >
                         Library: {item.beat.artists[0]}
                       </Button>
-                      <Button variant="ghost" onClick={() => setView('rediscover')}>
-                        Go deeper: eras and new names
-                      </Button>
                     </div>
                   )}
                 </li>
@@ -729,11 +588,11 @@ export function FlowView({ aggs, events }: { aggs: PlayAggregate[]; events: Play
         <div className="tj-flow-next" role="group" aria-label="Keep going">
           <p className="tj-flow-next-title">Keep going</p>
           <div className="tj-flow-next-links">
-            <Button variant="ghost" onClick={() => setView('rediscover')}>
-              Rediscover artists you left
-            </Button>
             <Button variant="ghost" onClick={() => setView('journey')}>
               See every month
+            </Button>
+            <Button variant="ghost" onClick={() => setView('story')}>
+              See your habits
             </Button>
             <Button variant="ghost" onClick={() => setView('artists')}>
               Open your library

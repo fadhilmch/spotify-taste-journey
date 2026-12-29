@@ -13,6 +13,8 @@ export default tseslint.config(
     files: ['scripts/**'],
     languageOptions: {
       globals: {
+        Buffer: 'readonly',
+        URL: 'readonly',
         console: 'readonly',
         process: 'readonly',
         setTimeout: 'readonly',

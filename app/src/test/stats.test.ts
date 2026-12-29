@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   artistEras,
   buildMonths,
-  coverage,
+  fmtHours,
   genreMix,
-  monthKeyOfTs,
+  hoursApart,
+  hoursByYear,
   topArtists,
   topTracks,
 } from '../data/stats';
-import type { ArtistGenre, PlayAggregate } from '../data/types';
+import type { ArtistGenre, PlayAggregate, PlayEvent } from '../data/types';
 
 const aggs: PlayAggregate[] = [
   { month: '2024-01', artist: 'A', track: 't1', ms: 60000 },
@@ -45,7 +46,7 @@ describe('artistEras', () => {
   });
 });
 
-describe('genreMix + coverage', () => {
+describe('genreMix', () => {
   const genres: Record<string, ArtistGenre> = {
     A: { groups: ['Rock'], tags: ['rock'], source: 'musicbrainz', matchedName: 'A' },
   };
@@ -54,13 +55,41 @@ describe('genreMix + coverage', () => {
     expect(mix.slices).toEqual([{ group: 'Rock', minutes: 3 }]);
     expect(mix.uncategorized).toBe(2);
     expect(mix.total).toBe(5);
-    const cov = coverage(aggs, genres);
-    expect(cov).toEqual({ matched: 3, total: 5 });
   });
 });
 
-describe('monthKeyOfTs', () => {
-  it('slices ISO timestamps', () => {
-    expect(monthKeyOfTs('2024-11-30T23:59:59Z')).toBe('2024-11');
+describe('fmtHours', () => {
+  it('always prints hours, so one list never mixes units', () => {
+    expect([0, 6, 90, 5994, 6000, 90000].map(fmtHours)).toEqual([
+      '0 h',
+      '0.1 h',
+      '1.5 h',
+      '99.9 h',
+      '100 h',
+      '1,500 h',
+    ]);
+  });
+});
+
+describe('hoursByYear', () => {
+  const plays = (year: string, n: number, hour: number) =>
+    Array.from(
+      { length: n },
+      () => ({ ts: `${year}-06-01T${String(hour).padStart(2, '0')}:30:00Z`, ms: 60000 }) as PlayEvent,
+    );
+  it('keeps one row per year and leaves out years with under 100 plays', () => {
+    const rows = hoursByYear([...plays('2020', 100, 9), ...plays('2021', 99, 9)], 'UTC');
+    expect(rows.map((r) => r.year)).toEqual(['2020']);
+    expect(rows[0].minutes).toBe(100);
+    expect(rows[0].share[9]).toBe(1);
+  });
+  it('reads the hour in the chosen zone', () => {
+    const rows = hoursByYear(plays('2020', 100, 9), 'Asia/Tokyo');
+    expect(rows[0].share[18]).toBe(1);
+  });
+  it('measures clock distance the short way round', () => {
+    expect(hoursApart(23, 2)).toBe(3);
+    expect(hoursApart(2, 23)).toBe(3);
+    expect(hoursApart(6, 6)).toBe(0);
   });
 });

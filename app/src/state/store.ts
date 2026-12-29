@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { browserZone } from '../data/zone';
 import { buildDemoAggregates, buildDemoEvents, DEMO_GENRES } from '../data/demoData';
 import { matchArtists, normalizeArtistName } from '../data/genreService';
 import { readCollectionFile, type CollectionStats } from '../data/collection';
@@ -14,7 +15,6 @@ export interface CardBits {
   artist: boolean;
   track: boolean;
   minutes: boolean;
-  genre: boolean;
   eras: boolean;
 }
 
@@ -40,7 +40,8 @@ interface AppState {
   view: View;
   range: string;
   month: string | null;
-  playing: boolean;
+  /** IANA time zone every hour, weekday and day figure is read in. */
+  zone: string;
   cardBits: CardBits;
 
   loadDemo: () => void;
@@ -61,7 +62,7 @@ interface AppState {
   setStoryFocus: (a: string | null) => void;
   setRange: (r: string) => void;
   setMonth: (m: string) => void;
-  setPlaying: (p: boolean) => void;
+  setZone: (z: string) => void;
   toggleCardBit: (k: keyof CardBits) => void;
   clearError: () => void;
   reset: () => void;
@@ -110,8 +111,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   storyFocus: null,
   range: 'all',
   month: null,
-  playing: false,
-  cardBits: { artist: true, track: true, minutes: true, genre: true, eras: false },
+  zone: browserZone(),
+  cardBits: { artist: true, track: true, minutes: true, eras: false },
 
   loadDemo: () => {
     matchAbort?.abort();
@@ -134,7 +135,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       loading: false,
       error: null,
       month: null,
-      playing: false,
     });
   },
 
@@ -142,7 +142,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadFiles: async (files: File[]) => {
     matchAbort?.abort();
-    set({ loading: true, error: null, playing: false, loadProgress: null });
+    set({ loading: true, error: null, loadProgress: null });
     try {
       // Unpack any ZIPs first: the picker accepts the whole export archive,
       // loose JSON files, or a mix of both.
@@ -214,7 +214,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         loadProgress: null,
       });
       // No genre matching here on purpose: matching sends artist names to
-      // MusicBrainz, so it only starts after explicit opt-in (Genres view).
+      // MusicBrainz, so it only starts after explicit opt-in (Origins and genres page).
     } catch (err) {
       set({ loading: false, loadProgress: null, error: friendlyImportError(err) });
     }
@@ -231,8 +231,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const found = await matchArtists(names, {
         signal: controller.signal,
-        onProgress: (done, total) => {
-          set((s) => ({ matchProgress: { done, total }, genres: { ...s.genres } }));
+        onProgress: (done, total, name, match) => {
+          if (controller.signal.aborted) return;
+          set((s) => ({
+            matchProgress: { done, total },
+            genres: match ? { ...s.genres, [name]: match } : s.genres,
+          }));
         },
       });
       if (controller.signal.aborted) return;
@@ -268,7 +272,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setStoryFocus: (storyFocus) => set({ storyFocus }),
   setRange: (range) => set({ range }),
   setMonth: (month) => set({ month }),
-  setPlaying: (playing) => set({ playing }),
+  setZone: (zone) => set({ zone }),
   toggleCardBit: (k) => set((s) => ({ cardBits: { ...s.cardBits, [k]: !s.cardBits[k] } })),
 
   clearError: () => set({ error: null }),
@@ -293,7 +297,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       loadProgress: null,
       error: null,
       month: null,
-      playing: false,
     });
   },
 }));

@@ -1,5 +1,5 @@
 import { gunzipSync, strFromU8 } from 'fflate';
-import { normalizeArtistName } from './genreService';
+import { normalizeArtistName, strictMatch } from './genreService';
 import type { ArtistOrigin } from './types';
 
 /**
@@ -91,21 +91,15 @@ export function resolveCollection(text: string): ResolvedCollection {
       stats.noCandidates += 1;
       continue;
     }
-    const top = cands.filter((c) => c.score === 100);
-    const exact = top.filter(
-      (c) =>
-        (isStr(c.name) && normalizeArtistName(c.name) === key) ||
-        (Array.isArray(c.aliases) && c.aliases.some((a) => isStr(a) && normalizeArtistName(a) === key)),
-    );
-    if (exact.length === 0) {
+    const hit = strictMatch(row.q, cands, (c) => (Array.isArray(c.aliases) ? c.aliases : []));
+    if (hit === 'none') {
       stats.noExactMatch += 1;
       continue;
     }
-    if (top.length > 1) {
+    if (hit === 'ambiguous') {
       stats.ambiguous += 1;
       continue;
     }
-    const hit = exact[0];
     if (!isStr(hit.country) || !/^[A-Za-z]{2}$/.test(hit.country)) {
       stats.noCountry += 1;
       continue;

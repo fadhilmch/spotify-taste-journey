@@ -25,6 +25,7 @@ describe('lookupArtistGenre', () => {
         artists: [
           {
             name: 'Tom Misch',
+            score: 100,
             tags: [
               { name: 'neo soul', count: 10 },
               { name: 'jazz-funk', count: 5 },
@@ -42,13 +43,32 @@ describe('lookupArtistGenre', () => {
   it('rejects a fuzzy name mismatch', async () => {
     const g = await lookupArtistGenre(
       'HONNE',
-      mockFetch({ artists: [{ name: 'Lb Honne', tags: [{ name: 'electronic', count: 3 }] }] }),
+      mockFetch({ artists: [{ name: 'Lb Honne', score: 100, tags: [{ name: 'electronic', count: 3 }] }] }),
     );
     expect(g).toBeNull();
   });
   it('returns null when no usable tags exist', async () => {
-    const g = await lookupArtistGenre('X', mockFetch({ artists: [{ name: 'X', tags: [] }] }));
+    const g = await lookupArtistGenre('X', mockFetch({ artists: [{ name: 'X', score: 100, tags: [] }] }));
     expect(g).toBeNull();
+  });
+  it('rejects a same-name hit below score 100, and a tie at 100', async () => {
+    const rock = [{ name: 'rock', count: 1 }];
+    const low = { name: 'X', score: 40, country: 'DE', tags: rock };
+    const top = { name: 'X', score: 100, country: 'SE', tags: rock };
+    expect(await lookupArtistGenre('X', mockFetch({ artists: [low] }))).toBeNull();
+    expect(await lookupArtistGenre('X', mockFetch({ artists: [top, { ...top, country: 'US' }] }))).toBeNull();
+    expect((await lookupArtistGenre('X', mockFetch({ artists: [top, low] })))?.origin?.country).toBe('SE');
+  });
+  it('accepts an alias', async () => {
+    const hit = { name: 'Prince', score: 100, country: 'US', aliases: [{ name: 'TAFKAP' }], tags: [] };
+    expect((await lookupArtistGenre('TAFKAP', mockFetch({ artists: [hit] })))?.matchedName).toBe('Prince');
+  });
+  it('keeps the country when no tag maps to a genre', async () => {
+    const hit = { name: 'X', score: 100, country: 'ID', tags: [] };
+    expect(await lookupArtistGenre('X', mockFetch({ artists: [hit] }))).toMatchObject({
+      groups: [],
+      origin: { country: 'ID' },
+    });
   });
   it('throws on server errors', async () => {
     await expect(lookupArtistGenre('X', mockFetch({}, 500))).rejects.toThrow('500');
@@ -65,7 +85,7 @@ describe('matchArtists', () => {
         return v;
       },
     };
-    const fetcher = mockFetch({ artists: [{ name: 'A', tags: [{ name: 'rock', count: 1 }] }] });
+    const fetcher = mockFetch({ artists: [{ name: 'A', score: 100, tags: [{ name: 'rock', count: 1 }] }] });
     const progress: number[] = [];
     const opts = { cache, fetcher, rateMs: 0, sleepFn: noDelay, onProgress: (d: number) => progress.push(d) };
     const first = await matchArtists(['A', 'Missing'], opts);
@@ -92,7 +112,7 @@ describe('matchArtists', () => {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ artists: [{ name: 'A', tags: [{ name: 'pop', count: 1 }] }] }),
+        json: async () => ({ artists: [{ name: 'A', score: 100, tags: [{ name: 'pop', count: 1 }] }] }),
       };
     }) as unknown as typeof fetch;
     const out = await matchArtists(['A'], { cache, fetcher, rateMs: 0, sleepFn: noDelay });

@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chapters,
   discoveries,
-  hourHistogram,
   mixStats,
   sessions,
-  albumStats,
   forwardByYear,
   loopStats,
   skipFlagGapYears,
   skipStats,
-  startStats,
   weekdayHistogram,
 } from '../data/stats';
 import { parseStreamingHistory } from '../data/parseExport';
@@ -32,20 +28,16 @@ const ev = (over: Partial<PlayEvent>): PlayEvent => ({
   ...over,
 });
 
-describe('hour/weekday histograms', () => {
-  it('buckets minutes into local hours and weekdays', () => {
+describe('weekdayHistogram', () => {
+  it('buckets minutes into weekdays of the chosen zone', () => {
     const events = [
       ev({ ts: '2025-03-10T20:00:00Z', ms: 60000 }), // Monday
       ev({ ts: '2025-03-10T21:30:00Z', ms: 120000 }), // Monday
       ev({ ts: '2025-03-12T08:00:00Z', ms: 30000 }), // Wednesday
     ];
-    const hours = hourHistogram(events);
-    expect(hours.reduce((s, v) => s + v, 0)).toBe(4); // 1 + 2 + 1 (0.5 rounds up)
-    expect(hours[new Date('2025-03-10T20:00:00Z').getHours()]).toBe(1);
-    expect(hours[new Date('2025-03-10T21:30:00Z').getHours()]).toBe(2);
-    const days = weekdayHistogram(events);
-    expect(days[0]).toBe(3); // Monday-first
-    expect(days[2]).toBe(1);
+    expect(weekdayHistogram(events, 'UTC')).toEqual([3, 0, 1, 0, 0, 0, 0]); // Monday first
+    // In Tokyo (UTC+9) both Monday evening plays fall on Tuesday morning.
+    expect(weekdayHistogram(events, 'Asia/Tokyo')).toEqual([0, 3, 1, 0, 0, 0, 0]);
   });
 });
 
@@ -125,9 +117,11 @@ describe('sessions', () => {
       ev({ ts: '2025-03-10T22:00:00Z' }), // gap -> new session
       ev({ ts: '2025-03-11T09:00:00Z' }), // next day
     ];
-    const s = sessions(events);
+    const s = sessions(events, 'UTC');
     expect(s.count).toBe(3);
     expect(s.activeDays).toBe(2);
+    // In Tokyo all four plays fall on 11 March.
+    expect(sessions(events, 'Asia/Tokyo').activeDays).toBe(1);
   });
 });
 
@@ -149,34 +143,6 @@ describe('mixStats', () => {
     expect(m.shuffleShare).toBeNull();
     expect(m.offlineShare).toBeNull();
     expect(m.platforms).toHaveLength(0);
-  });
-});
-
-describe('chapters', () => {
-  const months = [
-    { key: '2024-01', label: 'January 2024', short: 'Jan', minutes: 100 },
-    { key: '2024-02', label: 'February 2024', short: 'Feb', minutes: 100 },
-    { key: '2024-03', label: 'March 2024', short: 'Mar', minutes: 100 },
-    { key: '2024-04', label: 'April 2024', short: 'Apr', minutes: 100 },
-  ];
-  it('labels first, takeover, phase and comeback eras deterministically', () => {
-    const aggs: PlayAggregate[] = [
-      { month: '2024-01', artist: 'Alpha', track: 'a1', ms: 80 * 60000 },
-      { month: '2024-01', artist: 'Beta', track: 'b1', ms: 20 * 60000 },
-      { month: '2024-02', artist: 'Beta', track: 'b1', ms: 90 * 60000 },
-      { month: '2024-02', artist: 'Alpha', track: 'a1', ms: 10 * 60000 },
-      { month: '2024-03', artist: 'Gamma', track: 'g1', ms: 40 * 60000 },
-      { month: '2024-03', artist: 'Beta', track: 'b1', ms: 35 * 60000 },
-      { month: '2024-03', artist: 'Alpha', track: 'a1', ms: 25 * 60000 },
-      { month: '2024-04', artist: 'Alpha', track: 'a1', ms: 70 * 60000 },
-      { month: '2024-04', artist: 'Beta', track: 'b1', ms: 30 * 60000 },
-    ];
-    const ch = chapters(months, aggs);
-    expect(ch.map((c) => c.kind)).toEqual(['first', 'takeover', 'phase', 'comeback']);
-    expect(ch[3].artist).toBe('Alpha');
-    expect(ch[3].current).toBe(true);
-    expect(ch[1].share).toBeGreaterThanOrEqual(0.45);
-    expect(ch[1].topTrack).toBe('b1');
   });
 });
 
@@ -230,7 +196,7 @@ describe('demo fixtures', () => {
   });
 });
 
-describe('loops, albums and starts', () => {
+describe('loops', () => {
   const at = (min: number) => `2024-03-05T10:${String(min).padStart(2, '0')}:00Z`;
   it('finds runs of one track within the gap and names the longest', () => {
     const rows = [
@@ -255,29 +221,6 @@ describe('loops, albums and starts', () => {
       ['2023', 0],
       ['2024', 1],
     ]);
-  });
-  it('counts albums with enough different tracks, not repeats of one track', () => {
-    const wide = Array.from({ length: 9 }, (_, i) => ev({ artist: 'A', track: `t${i}`, album: 'Wide' }));
-    const narrow = Array.from({ length: 20 }, () => ev({ artist: 'A', track: 'same', album: 'Narrow' }));
-    const a = albumStats([...wide, ...narrow, ev({ album: null })]);
-    expect(a.albums).toBe(2);
-    expect(a.wide).toBe(1);
-    expect(a.top[0]).toMatchObject({ album: 'Wide', tracks: 9 });
-    expect(a.byYear).toEqual([{ year: '2025', wide: 1 }]);
-  });
-  it('splits starts into chosen, carried on and forward, and reports blank without them', () => {
-    expect(startStats([ev({ reasonStart: null })]).hasStarts).toBe(false);
-    const rows = [
-      ...Array.from({ length: 2 }, () => ev({ reasonStart: 'clickrow' })),
-      ev({ reasonStart: 'backbtn' }),
-      ...Array.from({ length: 5 }, () => ev({ reasonStart: 'trackdone' })),
-      ev({ reasonStart: 'fwdbtn' }),
-      ev({ reasonStart: 'appload' }),
-    ];
-    const s = startStats(rows);
-    expect(s.chosen).toBeCloseTo(3 / 10, 5);
-    expect(s.carried).toBeCloseTo(5 / 10, 5);
-    expect(s.forward).toBeCloseTo(1 / 10, 5);
   });
   it('reads reason_start and album from extended rows and nothing else new', () => {
     const s = parseStreamingHistory([

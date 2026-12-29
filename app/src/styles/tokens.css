@@ -1,28 +1,58 @@
-/* Design tokens: the single source of truth for color. @theme feeds Tailwind
-   utilities (bg-panel, text-txt-2, ...) used by the shared primitives; the
-   .tj mirror below feeds the remaining bespoke .tj-* visualization CSS. */
-@theme {
-  --color-green: #1db954;
-  --color-green-soft: #1ed760;
-  --color-ink: #0e0e10;
-  --color-panel: #161619;
-  --color-panel-2: #1e1e22;
-  --color-line: #2a2a30;
-  --color-txt: #f4f4f5;
-  --color-txt-2: #a7a7ad;
-}
+/* Design tokens: the single source of truth for color, on :root so the
+   exhibition and the tool share them. @theme feeds the Tailwind utilities
+   (bg-paper-2, text-ink-2, ...) used by the shared primitives. */
+:root {
+  color-scheme: light dark;
+  --paper: #f1f2ef;
+  --paper-2: #e6e8e3;
+  --rule: #c9ccc5;
+  --ink: #14161a;
+  --ink-2: #565b61;
+  /* The one highlight. Dark enough for text: 4.6:1 on both papers. */
+  --signal: #bf3109;
+  /* Second series. */
+  --cobalt: #2447d8;
 
-@layer components {
-  /* Custom-property mirror of the Tailwind theme tokens above, scoped to the
-     app root so legacy .tj-* rules and inline var() references keep working. */
-  .tj {
-    --green: #1db954;
-    --green-soft: #1ed760;
-    --bg: #0e0e10;
-    --panel: #161619;
-    --panel-2: #1e1e22;
-    --line: #2a2a30;
-    --txt: #f4f4f5;
-    --txt-2: #a7a7ad;
+  /* Categorical slots for artists and genres. The order is fixed and checked for
+     colour-blind separation between neighbours; use nameColors() or GROUP_COLORS. */
+  --c1: #2447d8;
+  --c2: #d93a0b;
+  --c3: #00a385;
+  --c4: #c98500;
+  --c5: #c2408f;
+  --c6: #008a17;
+  --c7: #7a4ce2;
+  --c8: #6b4a1f;
+  /* Named things past the last slot. */
+  --other: #8d9298;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121417;
+    --paper-2: #1b1e22;
+    --rule: #33383e;
+    --ink: #eceee9;
+    --ink-2: #a0a6ab;
+    --signal: #ff6a3d;
+    --cobalt: #8aa2ff;
+
+    --c1: #5c86f5;
+    --c2: #e76624;
+    --c3: #00a888;
+    --c4: #d28e05;
+    --c5: #e24d8b;
+    --c6: #0aac23;
+    --c7: #9887ef;
+    --c8: #c9a878;
+    --other: #6d7379;
   }
+}
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-signal: var(--signal);
+  --color-cobalt: var(--cobalt);
 }

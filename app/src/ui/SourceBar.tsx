@@ -30,8 +30,7 @@ export function SourceBar() {
       </div>
       {source === 'demo' && (
         <p className="tj-srcnote">
-          Everything below runs on invented demo data - same shape as a real Spotify export, so the screens
-          stay identical when yours lands.
+          Everything below runs on invented demo data in the shape of a real Spotify export.
         </p>
       )}
     </div>

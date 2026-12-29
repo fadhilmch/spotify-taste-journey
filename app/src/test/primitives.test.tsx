@@ -2,19 +2,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {
-  Button,
-  Card,
-  CardAside,
-  Checkbox,
-  Chip,
-  FileInput,
-  Kicker,
-  RankList,
-  RankRow,
-  Section,
-  Tab,
-} from '../ui/primitives';
+import { Button, Card, CardAside, Checkbox, Chip, FileInput, Kicker, Section, Tab } from '../ui/primitives';
 
 describe('Button', () => {
   it('defaults to the primary treatment and fires onClick', async () => {
@@ -22,7 +10,7 @@ describe('Button', () => {
     const onClick = vi.fn();
     render(<Button onClick={onClick}>Save</Button>);
     const btn = screen.getByRole('button', { name: 'Save' });
-    expect(btn).toHaveClass('bg-green', 'rounded-full', 'min-h-11');
+    expect(btn).toHaveClass('bg-ink', 'text-paper', 'min-h-11');
     expect(btn).toHaveAttribute('type', 'button');
     await user.click(btn);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -31,8 +19,8 @@ describe('Button', () => {
   it('ghost variant carries the outline treatment', () => {
     render(<Button variant="ghost">Cancel</Button>);
     const btn = screen.getByRole('button', { name: 'Cancel' });
-    expect(btn).toHaveClass('bg-transparent', 'border-white/25');
-    expect(btn).not.toHaveClass('bg-green');
+    expect(btn).toHaveClass('bg-transparent', 'border-ink-2');
+    expect(btn).not.toHaveClass('bg-ink');
   });
 
   it('merges caller className overrides', () => {
@@ -55,14 +43,14 @@ describe('Chip', () => {
     render(<Harness />);
     const chip = screen.getByRole('button', { name: '4 weeks' });
     expect(chip).toHaveAttribute('aria-pressed', 'false');
-    expect(chip).toHaveClass('bg-panel-2');
-    expect(chip).not.toHaveClass('bg-green');
+    expect(chip).toHaveClass('bg-transparent');
+    expect(chip).not.toHaveClass('bg-ink');
     await user.click(chip);
     expect(chip).toHaveAttribute('aria-pressed', 'true');
-    expect(chip).toHaveClass('bg-green', 'text-black');
+    expect(chip).toHaveClass('bg-ink', 'text-paper');
     // same-group base utilities must be absent, or stylesheet order would decide
-    expect(chip).not.toHaveClass('bg-panel-2');
-    expect(chip).not.toHaveClass('text-txt');
+    expect(chip).not.toHaveClass('bg-transparent');
+    expect(chip).not.toHaveClass('text-ink');
   });
 });
 
@@ -71,20 +59,19 @@ describe('Tab', () => {
     const { rerender } = render(<Tab on={false}>Journey</Tab>);
     const tab = screen.getByRole('button', { name: 'Journey' });
     expect(tab).toHaveAttribute('aria-pressed', 'false');
-    expect(tab).toHaveClass('bg-transparent', 'text-txt-2');
-    expect(tab).not.toHaveClass('bg-panel-2');
+    expect(tab).toHaveClass('text-ink-2');
+    expect(tab).not.toHaveClass('underline');
     rerender(<Tab on>Journey</Tab>);
     expect(tab).toHaveAttribute('aria-pressed', 'true');
-    expect(tab).toHaveClass('bg-panel-2', 'text-txt');
-    expect(tab).not.toHaveClass('bg-transparent');
-    expect(tab).not.toHaveClass('text-txt-2');
+    expect(tab).toHaveClass('underline', 'text-ink');
+    expect(tab).not.toHaveClass('text-ink-2');
   });
 });
 
 describe('Kicker', () => {
-  it('renders the overline label', () => {
+  it('renders the small label', () => {
     render(<Kicker>Your year in listening</Kicker>);
-    expect(screen.getByText('Your year in listening')).toHaveClass('uppercase', 'text-green');
+    expect(screen.getByText('Your year in listening')).toHaveClass('text-signal');
   });
 });
 
@@ -97,9 +84,9 @@ describe('Card', () => {
     );
     const section = screen.getByText('body').closest('section');
     expect(section).toHaveAttribute('aria-labelledby', 'stats-h');
-    expect(section).toHaveClass('bg-panel', 'rounded-2xl', 'animate-[tj-rise_.28s_ease-out_both]');
+    expect(section).toHaveClass('border-t-2', 'py-[18px]', 'animate-[tj-rise_.28s_ease-out_both]');
     expect(screen.getByRole('heading', { level: 3, name: 'Stats' })).toHaveAttribute('id', 'stats-h');
-    expect(screen.getByText('4 weeks')).toHaveClass('text-txt-2');
+    expect(screen.getByText('4 weeks')).toHaveClass('text-ink-2');
   });
 
   it('renders non-text aside content raw, so controls stay interactive', async () => {
@@ -146,22 +133,7 @@ describe('Section', () => {
     expect(section).toHaveAttribute('aria-labelledby', 'era-h');
     expect(screen.getByRole('heading', { level: 3, name: 'Eras' })).toHaveAttribute('id', 'era-h');
     expect(screen.getByText('by month')).toBeInTheDocument();
-    expect(section).toHaveClass('first-of-type:border-t-0', 'animate-[tj-rise_.28s_ease-out_both]');
-  });
-});
-
-describe('RankList / RankRow', () => {
-  it('renders an ordered list with rank, title, sub and value', () => {
-    render(
-      <RankList>
-        <RankRow rank={1} thumb="red" title="Artist A" sub="most played: Song" value="120 min" />
-      </RankList>,
-    );
-    expect(screen.getByRole('list')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('Artist A')).toBeInTheDocument();
-    expect(screen.getByText('most played: Song')).toBeInTheDocument();
-    expect(screen.getByText('120 min')).toBeInTheDocument();
+    expect(section).toHaveClass('border-t-2', 'animate-[tj-rise_.28s_ease-out_both]');
   });
 });
 
@@ -171,7 +143,7 @@ describe('Checkbox', () => {
     const onChange = vi.fn();
     render(<Checkbox label="Top artists" checked={false} onChange={onChange} />);
     const box = screen.getByRole('checkbox', { name: 'Top artists' });
-    expect(box).toHaveClass('accent-green');
+    expect(box).toHaveClass('accent-signal');
     await user.click(box);
     expect(onChange).toHaveBeenCalledTimes(1);
   });

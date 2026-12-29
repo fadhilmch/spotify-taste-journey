@@ -1,0 +1,471 @@
+/* The opening story. Colours come from tokens.css; everything is scoped under .ex. */
+.ex {
+  /* Same numbers as plotRect in exhibit/layouts.ts. */
+  --ex-pad: clamp(16px, 2.5vw, 48px);
+  --ex-col: clamp(290px, 24vw, 400px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.ex :where(h1, h2, p, ol, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex :focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+/* ---------- Title ---------- */
+.ex-head {
+  padding: clamp(16px, 3vh, 32px) var(--ex-pad) clamp(8px, 1.5vh, 16px);
+}
+.ex-head h1 {
+  font-size: clamp(1.375rem, 3.4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.ex-count {
+  display: block;
+  padding-bottom: 0.17em;
+  font-size: clamp(5rem, min(21vw, 27vh), 17rem);
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  margin-left: -0.04em;
+}
+.ex-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.ex-by strong {
+  margin-right: 0.4em;
+  color: var(--ink);
+}
+
+/* ---------- Controls ---------- */
+.ex-link,
+.ex a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ex-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  cursor: pointer;
+}
+.ex-link:hover,
+.ex a:hover {
+  color: var(--signal);
+}
+.ex-button {
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ex-button:hover {
+  background: var(--signal);
+}
+.ex-button.is-large {
+  padding: 18px 32px;
+  font-size: clamp(1.125rem, 2.2vw, 1.625rem);
+}
+
+.ex-search {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  right: var(--ex-pad);
+  width: min(320px, calc(100% - var(--ex-pad) * 2));
+}
+@media (max-width: 599px) {
+  .ex-search {
+    width: auto;
+    left: var(--ex-pad);
+  }
+}
+.ex-search-field {
+  display: flex;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+}
+.ex-search-field:focus-within {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+.ex-search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.ex-search input:focus-visible {
+  outline: 0;
+}
+.ex-search input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.ex-search button {
+  min-width: 52px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.ex-search ul {
+  position: absolute;
+  inset: 48px 0 auto;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.ex-search li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.ex-search li span:last-child {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ex-search li[aria-selected='true'],
+.ex-search li[role='option']:hover {
+  background: var(--paper-2);
+}
+.ex-search .is-none {
+  cursor: default;
+  color: var(--ink-2);
+}
+.ex-search [role='status'] {
+  align-self: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--signal);
+}
+
+/* ---------- Chart ---------- */
+.ex-story {
+  position: relative;
+}
+.ex-stage {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 62svh;
+  min-height: 220px;
+  overflow: hidden;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.ex-lines,
+.ex-canvas,
+.ex-labels,
+.ex-pick,
+.ex-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ex-labels,
+.ex-pick,
+.ex-readout {
+  pointer-events: none;
+}
+.ex-surface {
+  cursor: crosshair;
+}
+.ex-surface:focus-visible {
+  outline-offset: -4px;
+}
+.ex-labels {
+  font-size: 0.75rem;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  animation: ex-in 0.4s 0.9s ease-out backwards;
+}
+@keyframes ex-in {
+  from {
+    opacity: 0;
+  }
+}
+.ex-labels span {
+  position: absolute;
+  white-space: nowrap;
+}
+.ex-tick {
+  color: var(--ink-2);
+}
+.ex-tick.is-y {
+  transform: translate(-100%, -50%);
+}
+.ex-lines line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.ex-window {
+  fill: var(--signal);
+  fill-opacity: 0.16;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+}
+.ex-leader {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.ex-callout,
+.ex-note {
+  font-weight: 700;
+}
+.ex-callout {
+  font-size: 0.8125rem;
+  background: var(--paper);
+  padding-right: 4px;
+}
+.ex-note.at-center {
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 14px;
+}
+.ex-note.at-right {
+  transform: translateX(-100%);
+  font-size: 0.8125rem;
+}
+.ex-note.at-left {
+  font-size: 0.8125rem;
+}
+.ex-labels .is-hot {
+  color: var(--signal);
+}
+.ex-labels .is-second {
+  color: var(--cobalt);
+}
+.ex-labels .is-dim {
+  color: var(--ink-2);
+}
+.ex-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.ex-readout {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  width: 260px;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.ex-readout strong {
+  font-size: 0.9375rem;
+}
+
+.ex-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Captions: under the chart on small screens, beside it on large ones ---------- */
+.ex-steps li {
+  min-height: 92svh;
+  padding: 24px var(--ex-pad) 0;
+}
+.ex-steps li:first-child {
+  min-height: 70svh;
+}
+.ex-caption {
+  max-width: 34rem;
+}
+.ex-caption h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ex-figure {
+  display: block;
+  margin-bottom: 4px;
+  font-size: clamp(2.25rem, 9vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.ex-caption p {
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+@media (min-width: 600px) and (max-width: 999px) {
+  .ex-stage {
+    height: 72svh;
+  }
+}
+@media (min-width: 1000px) {
+  .ex-stage {
+    height: 100svh;
+    border-bottom: 0;
+  }
+  .ex-steps {
+    position: relative;
+    z-index: 3;
+    width: calc(var(--ex-col) + var(--ex-pad));
+    margin-top: -100svh;
+    pointer-events: none;
+  }
+  .ex-steps li,
+  .ex-steps li:first-child {
+    display: flex;
+    align-items: center;
+    min-height: 135svh;
+    padding: 0 0 0 var(--ex-pad);
+  }
+  .ex-steps li:first-child {
+    align-items: flex-start;
+    min-height: 100svh;
+    padding-top: calc(100svh - 230px);
+  }
+  .ex-caption {
+    pointer-events: auto;
+    background: var(--paper);
+  }
+  .ex-figure {
+    font-size: clamp(2.75rem, 4.4vw, 4.5rem);
+  }
+}
+
+/* ---------- Loading and the end ---------- */
+.ex-wait {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 60svh;
+  padding: 0 var(--ex-pad);
+  text-align: center;
+  color: var(--ink-2);
+}
+.ex-made,
+.ex-end {
+  padding: clamp(48px, 9vh, 96px) var(--ex-pad);
+}
+.ex-made {
+  position: relative;
+  z-index: 3;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+}
+.ex-made h2 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.ex-made dl {
+  display: grid;
+  gap: 28px clamp(24px, 5vw, 80px);
+  margin: 32px 0;
+}
+@media (min-width: 768px) {
+  .ex-made dl {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.ex-made dt {
+  font-weight: 700;
+}
+.ex-made dd {
+  max-width: 36rem;
+  color: var(--ink-2);
+}
+.ex-made summary {
+  width: fit-content;
+  margin-top: 16px;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ex-table {
+  max-width: 44rem;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--rule);
+}
+.ex-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.ex-table th,
+.ex-table td {
+  padding: 6px 12px;
+  text-align: right;
+  font-weight: 400;
+}
+.ex-table th:first-child,
+.ex-table td:last-child {
+  text-align: left;
+}
+.ex-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper-2);
+  font-weight: 700;
+}
+.ex-end {
+  background: var(--paper-2);
+}
+.ex-end p {
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-labels {
+    animation: none;
+  }
+}
