@@ -16,19 +16,13 @@ import {
   playsIn,
   spells,
   steadiestRun,
-  tail,
+  artistBlocks,
+  artistsInHalf,
   type Facts,
   type Spell,
-} from './facts';
-import { yearPair, type Scene } from './layouts';
-
-export interface Caption {
-  scene: Scene;
-  /** The large number or name above the text. */
-  figure?: string;
-  title: string;
-  body: string[];
-}
+} from '../dots/facts';
+import type { Chapter } from '../dots/DotStory';
+import { yearPair } from '../dots/scenes';
 
 export const TITLE = 'plays, one dot each';
 /** Stands in for the number when the plays do not load. */
@@ -44,7 +38,7 @@ export const RETRY = 'Try again';
 export const OPEN_TOOL = 'Try it with your own Spotify data';
 export const OPEN_TOOL_SHORT = 'Use your own data';
 
-export function captions(f: Facts): Caption[] {
+export function captions(f: Facts): Chapter[] {
   const { months, plays } = f;
   const range = (s: Spell) => monthRange(months[s.from], months[s.to]);
   /** An artist's numbers: total hours, spells with the most hours first. */
@@ -70,7 +64,8 @@ export function captions(f: Facts): Caption[] {
   const tulus = artist('Tulus');
   const [tulusFirst, tulusNext] = [...tulus.spells].sort((a, b) => a.from - b.from);
   const boneyBefore = boney.spells.find((s) => s.from < boney.best.from);
-  const t = tail(f);
+  const [handful] = artistBlocks(f);
+  const once = f.artistPlays.filter((p) => p === 1).length;
   const { high, low } = yearPair(f);
   const playsOf = (year: number) => months.filter((m) => m.year === year).map(playsIn);
   const lowPlays = playsOf(low.year);
@@ -96,7 +91,7 @@ export function captions(f: Facts): Caption[] {
       ],
     },
     {
-      scene: { kind: 'peak' },
+      scene: { kind: 'months' },
       figure: num(playsIn(biggest)),
       title: `plays in ${monthName(biggest)}, my biggest month`,
       body: [
@@ -105,7 +100,7 @@ export function captions(f: Facts): Caption[] {
       ],
     },
     {
-      scene: { kind: 'season', artist: 'Tom Misch' },
+      scene: { kind: 'lifted', artist: plays.artists.indexOf('Tom Misch') },
       figure: 'Tom Misch',
       title: `${num(tom.best.hours)} hours, ${range(tom.best)}`,
       body: [
@@ -114,7 +109,7 @@ export function captions(f: Facts): Caption[] {
       ],
     },
     {
-      scene: { kind: 'season', artist: 'Boney James' },
+      scene: { kind: 'lifted', artist: plays.artists.indexOf('Boney James') },
       figure: 'Boney James',
       title: `${num(boney.best.hours)} hours, ${range(boney.best)}`,
       body: [
@@ -125,7 +120,7 @@ export function captions(f: Facts): Caption[] {
       ],
     },
     {
-      scene: { kind: 'season', artist: 'Tulus' },
+      scene: { kind: 'lifted', artist: plays.artists.indexOf('Tulus') },
       figure: 'Tulus',
       title: 'One artist, two seasons',
       body: [
@@ -135,11 +130,11 @@ export function captions(f: Facts): Caption[] {
     },
     {
       scene: { kind: 'artists' },
-      figure: num(t.half),
+      figure: num(artistsInHalf(f)),
       title: 'artists make up half of my hours',
       body: [
-        `Now every disc is an artist, and every dot is still one play. Discs run from most hours to fewest. The top ${HANDFUL} hold ${pct(t.handfulShare)}.`,
-        `The other end is dust. ${num(t.once)} of the ${num(f.artistHours.length)} artists got a single play.`,
+        `Now every disc is an artist, and every dot is still one play. Discs run from most hours to fewest. The top ${HANDFUL} hold ${pct(handful.share)}.`,
+        `The other end is dust. ${num(once)} of the ${num(f.artistHours.length)} artists got a single play.`,
       ],
     },
     {

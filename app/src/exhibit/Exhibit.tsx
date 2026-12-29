@@ -1,28 +1,27 @@
 import React from 'react';
-import '../styles/exhibit.css';
 import * as copy from './captions';
-import { computeFacts, monthName, num, playsIn, type Facts } from './facts';
-import { loadPlays } from './plays';
-import { Stage } from './Stage';
+import { DotStory } from '../dots/DotStory';
+import { computeFacts, monthName, num, playsIn, type Facts } from '../dots/facts';
+import { loadPlays } from './loadPlays';
 
 /** The authored story: one dot per play, rearranged as the captions scroll past. */
 export function Exhibit({ onOpenTool }: { onOpenTool: () => void }) {
   const { facts, failed, retry } = useFacts();
   return (
-    <main className="ex">
-      <header className="ex-head">
+    <main className="dots">
+      <header className="dot-head">
         <h1>
-          <span className="ex-count">
+          <span className="dot-count">
             {facts ? num(facts.plays.count) : failed ? copy.NO_COUNT : '\u00a0'}
           </span>{' '}
           {copy.TITLE}
         </h1>
-        <div className="ex-by">
+        <div className="dot-by">
           <p>
             <strong>{copy.AUTHOR}</strong>
             {facts && ` ${copy.byline(facts)}`}
           </p>
-          <button type="button" className="ex-link" onClick={onOpenTool}>
+          <button type="button" className="dot-link" onClick={onOpenTool}>
             {copy.OPEN_TOOL_SHORT}
           </button>
         </div>
@@ -33,17 +32,17 @@ export function Exhibit({ onOpenTool }: { onOpenTool: () => void }) {
           <Made facts={facts} />
         </>
       ) : (
-        <div className="ex-wait" role={failed ? 'alert' : 'status'}>
+        <div className="dot-wait" role={failed ? 'alert' : 'status'}>
           <p>{failed ? copy.LOAD_FAILED : copy.LOADING}</p>
           {failed && (
-            <button type="button" className="ex-button" onClick={retry}>
+            <button type="button" className="dot-button" onClick={retry}>
               {copy.RETRY}
             </button>
           )}
         </div>
       )}
-      <section className="ex-end">
-        <button type="button" className="ex-button is-large" onClick={onOpenTool}>
+      <section className="dot-end">
+        <button type="button" className="dot-button is-large" onClick={onOpenTool}>
           {copy.OPEN_TOOL}
         </button>
         <p>{copy.TOOL_PITCH}</p>
@@ -74,57 +73,13 @@ function useFacts() {
 }
 
 function Story({ facts }: { facts: Facts }) {
-  const steps = React.useMemo(() => copy.captions(facts), [facts]);
-  const listRef = React.useRef<HTMLOListElement>(null);
-  const active = useActiveStep(listRef);
-  const [selected, setSelected] = React.useState<number | null>(null);
-  return (
-    <section className="ex-story" aria-label="The story">
-      <Stage facts={facts} scene={steps[active].scene} selected={selected} onSelect={setSelected} />
-      <ol className="ex-steps" ref={listRef}>
-        {steps.map((s, i) => (
-          <li key={s.title} aria-current={i === active ? 'step' : undefined}>
-            <div className="ex-caption">
-              <h2>
-                {s.figure && <span className="ex-figure">{s.figure}</span>} {s.title}
-              </h2>
-              {s.body.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** The last caption whose top has passed a line near the bottom of the window. */
-function useActiveStep(ref: React.RefObject<HTMLOListElement>): number {
-  const [active, setActive] = React.useState(0);
-  React.useEffect(() => {
-    const list = ref.current;
-    if (!list || typeof IntersectionObserver === 'undefined') return;
-    const texts = [...list.querySelectorAll('.ex-caption')];
-    const LINE = 0.82;
-    const update = () => {
-      const passed = texts.filter((el) => el.getBoundingClientRect().top < window.innerHeight * LINE).length;
-      setActive(Math.max(0, passed - 1));
-    };
-    // The area reaches far above the window, so every caption past the line stays inside it. A jump from
-    // below the story to above it (the Home key) then still counts as a crossing.
-    const observer = new IntersectionObserver(update, {
-      rootMargin: `100000px 0px -${(1 - LINE) * 100}% 0px`,
-    });
-    texts.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [ref]);
-  return active;
+  const chapters = React.useMemo(() => copy.captions(facts), [facts]);
+  return <DotStory facts={facts} chapters={chapters} />;
 }
 
 function Made({ facts }: { facts: Facts }) {
   return (
-    <section className="ex-made">
+    <section className="dot-made">
       <h2>{copy.MADE_TITLE}</h2>
       <dl>
         {copy.madeOf(facts).map((m) => (
@@ -139,7 +94,7 @@ function Made({ facts }: { facts: Facts }) {
       </p>
       <details>
         <summary>{copy.TABLE_TITLE}</summary>
-        <div className="ex-table" tabIndex={0} role="region" aria-label={copy.TABLE_TITLE}>
+        <div className="dot-table" tabIndex={0} role="region" aria-label={copy.TABLE_TITLE}>
           <table>
             <thead>
               <tr>

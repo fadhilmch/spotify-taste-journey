@@ -80,12 +80,11 @@ describe('Tailwind generation pipeline', () => {
     expect(css).toMatch(/\.accent-signal\s*\{/);
   });
 
-  it('every custom property the tool styles read is defined in tokens.css or set inline', () => {
+  it('every custom property the tool styles read is defined in tokens.css', () => {
     const read = (f: string) => fs.readFileSync(path.join(SRC, 'styles', f), 'utf8');
     const defined = new Set(read('tokens.css').match(/--[\w-]+(?=\s*:)/g));
-    const inline = new Set(['--i', '--v']);
     const used = new Set([...read('components.css').matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
-    expect([...used].filter((v) => !defined.has(v) && !inline.has(v))).toEqual([]);
+    expect([...used].filter((v) => !defined.has(v))).toEqual([]);
   });
 
   it('no className token is glued to a template interpolation (scanner-invisible)', () => {

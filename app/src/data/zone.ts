@@ -17,20 +17,13 @@ export function tsMs(ts: string): number {
   return Date.parse(/[Zz]$|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`);
 }
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const DAY = 86_400_000;
 
-export interface ClockTime {
-  /** 0-23 */
-  hour: number;
-  /** 0 = Monday */
-  weekday: number;
-  /** Days since the epoch, on the zone's calendar. */
-  day: number;
-}
-
-/** Reads clock times in `zone`. Offsets are looked up once per UTC day, so 100k+ plays stay fast. */
-export function clockIn(zone: string): (utcMs: number) => ClockTime {
+/**
+ * Turns a UTC moment into what a clock in `zone` showed, as milliseconds that can be read like UTC.
+ * Offsets are looked up once per UTC day, so 100k+ plays stay fast.
+ */
+export function localIn(zone: string): (utcMs: number) => number {
   const fmt = new Intl.DateTimeFormat('en-US', {
     timeZone: zone,
     hourCycle: 'h23',
@@ -53,12 +46,9 @@ export function clockIn(zone: string): (utcMs: number) => ClockTime {
     return o;
   };
   return (utcMs) => {
-    const utcDay = Math.floor(utcMs / DAY);
-    const start = midnightOffset(utcDay);
+    const day = Math.floor(utcMs / DAY);
+    const start = midnightOffset(day);
     // The clocks changed during this UTC day: ask for the exact moment.
-    const local = utcMs + (start === midnightOffset(utcDay + 1) ? start : offsetAt(utcMs));
-    const day = Math.floor(local / DAY);
-    // 1 Jan 1970 was a Thursday.
-    return { hour: Math.floor((local - day * DAY) / HOUR), weekday: (((day + 3) % 7) + 7) % 7, day };
+    return utcMs + (start === midnightOffset(day + 1) ? start : offsetAt(utcMs));
   };
 }

@@ -118,14 +118,11 @@ const importRows = async () => {
   await useAppStore.getState().loadFile({ name: 'a.json', text: async () => '[]' } as File);
   return useAppStore.getState();
 };
-const totals = (list: Array<{ ms: number }>) => list.reduce((s, x) => s + x.ms, 0);
 const expectConsistent = () => {
-  const { aggregates, events, parseInfo } = useAppStore.getState();
-  expect(totals(aggregates)).toBe(totals(events));
+  const { events, parseInfo } = useAppStore.getState();
   expect(parseInfo!.eventCount).toBe(events.length);
   const ts = events.map((e: PlayEvent) => e.ts).sort();
   expect([parseInfo!.firstTs, parseInfo!.lastTs]).toEqual([ts[0], ts[ts.length - 1]]);
-  expect(new Set(aggregates.map((a) => a.artist))).toEqual(new Set(events.map((e) => e.artist)));
 };
 
 describe('leaving plays out of an import', () => {
@@ -136,7 +133,6 @@ describe('leaving plays out of an import', () => {
     vi.stubGlobal('Worker', FakeWorker);
     vi.mocked(matchArtists).mockReset().mockResolvedValue({});
     useAppStore.getState().reset();
-    useAppStore.setState({ artistChapter: null, shareFocus: null });
     summary = read([
       row('2023-01-01T10:00:00Z', 'Kids Songs Crew', 'Hop', 'Album', 90_000),
       row('2023-06-01T10:00:00Z', 'Singer', 'One'),
@@ -173,7 +169,6 @@ describe('leaving plays out of an import', () => {
     before.applyLeaveOut(new Set());
     const back = useAppStore.getState();
     expect(back.events).toEqual(before.events);
-    expect(back.aggregates).toEqual(before.aggregates);
     expect(back.parseInfo).toEqual(before.parseInfo);
   });
 
@@ -184,14 +179,14 @@ describe('leaving plays out of an import', () => {
     expect(useAppStore.getState().leaveOut.size).toBe(0);
   });
 
-  it('drops a month and a focus that are no longer there, and keeps the ones that are', async () => {
+  it('drops a lit artist that is no longer there, and keeps one that is', async () => {
     const s = await importRows();
-    useAppStore.setState({ month: '2024-03', artistChapter: 'Kids Songs Crew', shareFocus: 'Singer' });
+    s.setLook({ artist: 'Kids Songs Crew', arrangement: 'week' });
     s.applyLeaveOut(kids);
-    expect(useAppStore.getState()).toMatchObject({ month: null, artistChapter: null, shareFocus: 'Singer' });
-    useAppStore.setState({ month: '2023-07' });
+    expect(useAppStore.getState().look).toMatchObject({ artist: null, arrangement: 'week' });
+    s.setLook({ artist: 'Singer' });
     s.applyLeaveOut(new Set());
-    expect(useAppStore.getState().month).toBe('2023-07');
+    expect(useAppStore.getState().look.artist).toBe('Singer');
   });
 
   it('is cleared by a new import, the demo and a reset', async () => {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAppStore } from '../state/store';
-import { uniqueArtists } from '../data/stats';
+import { uniqueArtists } from '../data/parseExport';
 import { Button, Card } from './primitives';
 
 /** Requests are paced at 1.1 s each (RATE_MS in data/genreService.ts). */
@@ -27,8 +27,8 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
   const matchProgress = useAppStore((s) => s.matchProgress);
   const matchError = useAppStore((s) => s.matchError);
   const startMatching = useAppStore((s) => s.startMatching);
-  const aggregates = useAppStore((s) => s.aggregates);
-  const artistCount = useMemo(() => uniqueArtists(aggregates).length, [aggregates]);
+  const events = useAppStore((s) => s.events);
+  const artistCount = useMemo(() => uniqueArtists(events).length, [events]);
 
   return (
     <>

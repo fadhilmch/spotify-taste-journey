@@ -1,151 +1,182 @@
-import { fmtHours } from '../data/stats';
-import type { CardBits } from '../state/store';
+import { hoursText, monthRange, num, pct, type Facts } from '../dots/facts';
+import { ARRANGE, type Arrangement, type Layout } from '../dots/layouts';
+import { paint, type Light } from '../dots/paint';
+import { printDots, type Palette } from '../dots/renderer';
 
 /** The card is a file, not a page, so it keeps one printed look: the light paper tokens. */
 const PAPER = '#f1f2ef';
 const INK = '#14161a';
 const INK_2 = '#565b61';
 const SIGNAL = '#bf3109';
+const COBALT = '#2447d8';
 const FONT = "'Plus Jakarta Sans Variable', system-ui, sans-serif";
 
-export interface ShareCardData {
-  rangeLabel: string;
-  topArtist: string | null;
-  /** An artist picked from a story chapter. Its numbers cover that artist only, over all time. */
-  focus?: { name: string; minutes: number; firstMonth: string; lastMonth: string } | null;
-  topTrack: { name: string; artist: string } | null;
-  totalMinutes: number;
-  eraCount: number;
-  sourceLabel: string; // 'demo data' or 'my Spotify export'
+const rgb = (hex: string) =>
+  [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
+const paper = rgb(PAPER);
+const CARD_PALETTE: Palette = {
+  paper,
+  tones: [
+    rgb(INK).map((v, k) => paper[k] + (v - paper[k]) * 0.24) as [number, number, number],
+    rgb(INK),
+    rgb(COBALT),
+    rgb(SIGNAL),
+  ],
+};
+
+/** Laid out at half size and drawn at double, so labels follow the same rules as on the page. */
+const W = 540;
+const H = 675;
+const SCALE = 2;
+const PAD = 36;
+
+export type CardArrangement = Extract<Arrangement, 'field' | 'months' | 'week' | 'artists' | 'lifelines'>;
+export interface CardOptions {
+  arrangement: CardArrangement;
+  light: Light;
+  /** Lines under the dots that the person left on. */
+  topArtist: boolean;
+  hours: boolean;
+  source: 'demo' | 'export';
 }
 
-/** The line under a chapter artist's name. States its scope: this artist, all time. */
-export function focusLine(f: { minutes: number; firstMonth: string; lastMonth: string }): string {
-  return `${fmtHours(f.minutes)} played by this artist, ${f.firstMonth} to ${f.lastMonth}`;
+const CAPTION: Record<CardArrangement, string> = {
+  field: 'by date, and by hour of the day',
+  months: 'stacked by month',
+  week: 'by weekday and hour',
+  artists: 'one disc per artist',
+  lifelines: 'one line per artist, first found at the top',
+};
+
+export interface CardText {
+  figure: string;
+  title: string;
+  caption: string;
+  lines: string[];
+  footer: string;
 }
 
-/**
- * Renders the share card on a canvas (1080x1350). Everything is drawn locally;
- * no history data leaves the device.
- */
-export function renderShareCard(canvas: HTMLCanvasElement, data: ShareCardData, bits: CardBits): void {
-  const W = 1080;
-  const H = 1350;
-  canvas.width = W;
-  canvas.height = H;
+/** Every word on the card, counted from the same plays as its dots. */
+export function cardText(f: Facts, o: CardOptions): CardText {
+  const { lit, litHours } = paint(f, 'none', { ...o.light, key: null });
+  const { months, plays } = f;
+  const { artist } = o.light;
+  const period = o.light.months ?? [0, months.length - 1];
+  const picked = artist !== null || o.light.months !== null;
+  const lines: string[] = [];
+  if (o.hours) lines.push(`${hoursText(litHours)} of listening`);
+  if (o.topArtist && artist === null) {
+    const ms = new Float64Array(plays.artists.length);
+    for (let i = months[period[0]].from; i < months[period[1]].to; i++) ms[plays.artist[i]] += plays.ms[i];
+    const top = ms.indexOf(Math.max(...ms));
+    lines.push(`Most played: ${plays.artists[top]}, ${hoursText(ms[top] / 3_600_000)}`);
+  }
+  if (picked) lines.push(`${pct(lit / plays.count)} of ${num(plays.count)} plays`);
+  return {
+    figure: num(lit),
+    title: `${lit === 1 ? 'play' : 'plays'}${artist !== null ? ` of ${plays.artists[artist]}` : ', one dot each'}`,
+    caption: `${monthRange(months[period[0]], months[period[1]])}, ${CAPTION[o.arrangement]}`,
+    lines,
+    footer: `Taste Journey, from ${o.source === 'demo' ? 'demo data' : 'my Spotify export'}`,
+  };
+}
+
+/** The dots of the card, in the space between its title and its lines. */
+export function cardLayout(f: Facts, o: CardOptions): Layout {
+  const wide = o.arrangement === 'artists' || o.arrangement === 'lifelines';
+  const top = 176;
+  const bottom = H - 128;
+  return ARRANGE[o.arrangement](
+    f,
+    {
+      // The lifelines reach 40 px to the left of their plot for the names.
+      plot: {
+        x: PAD + (o.arrangement === 'artists' ? 0 : wide ? 40 : 34),
+        y: top,
+        w: W - PAD * 2 - (o.arrangement === 'artists' ? 0 : wide ? 40 : 34),
+        h: bottom - top,
+      },
+      dpr: SCALE,
+      narrow: true,
+    },
+    paint(f, 'none', { ...o.light, key: null }).tone,
+  );
+}
+
+/** Draws the card (1080 x 1350) on this device. The dots and the sums on it are all that leaves with it. */
+export function renderShareCard(canvas: HTMLCanvasElement, f: Facts, o: CardOptions): void {
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas not supported in this browser.');
+  const text = cardText(f, o);
+  const layout = cardLayout(f, o);
+  const picked = o.light.artist !== null || o.light.months !== null;
 
   ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = SIGNAL;
-  ctx.fillRect(0, 0, W, 28);
-
-  const pad = 96;
-  let y = pad + 40;
-
-  ctx.fillStyle = SIGNAL;
-  ctx.font = `700 34px ${FONT}`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.scale(SCALE, SCALE);
+  const write = (
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    weight: number,
+    color: string,
+    { align = 'left', max = W - PAD * 2 }: { align?: CanvasTextAlign; max?: number } = {},
+  ) => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    let shown = s;
+    while (shown.length > 1 && ctx.measureText(shown).width > max)
+      shown = `${shown.slice(0, -2).trimEnd()}\u2026`;
+    ctx.fillText(shown, x, y);
+  };
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`MY TASTE JOURNEY / ${data.rangeLabel.toUpperCase()}`, pad, y);
-  // The artist sits in the upper-middle of the card; the figures are anchored above the footer.
-  y = 400;
 
-  const wrap = (text: string, maxWidth: number, maxLines: number): string[] => {
-    const words = text.split(/\s+/).filter(Boolean);
-    const out: string[] = [];
-    let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (cur && ctx.measureText(next).width > maxWidth) {
-        out.push(cur);
-        cur = w;
-      } else cur = next;
+  // The number fills the width it can, up to a size that leaves room for the dots.
+  ctx.font = `800 100px ${FONT}`;
+  const size = Math.min(92, (100 * (W - PAD * 2)) / ctx.measureText(text.figure).width);
+  write(text.figure, PAD - size * 0.04, 104, size, 800, picked ? SIGNAL : INK);
+  write(text.title, PAD, 132, 20, 700, INK);
+  write(text.caption, PAD, 153, 12.5, 500, INK_2);
+
+  ctx.strokeStyle = '#c9ccc5';
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  const { plot } = layout;
+  if (layout.spans.length)
+    for (const s of layout.spans) {
+      ctx.moveTo(s.x1, s.y);
+      ctx.lineTo(s.x2, s.y);
     }
-    if (cur) out.push(cur);
-    if (out.length > maxLines) {
-      const kept = out.slice(0, maxLines);
-      let last = kept[maxLines - 1] ?? '';
-      while (last.length > 1 && ctx.measureText(`${last}...`).width > maxWidth) last = last.slice(0, -1);
-      kept[maxLines - 1] = `${last}...`;
-      return kept;
+  else
+    for (const t of layout.yTicks) {
+      ctx.moveTo(plot.x, t.y);
+      ctx.lineTo(plot.x + plot.w, t.y);
     }
-    // A single unbroken word wider than the box still has to fit.
-    return out.map((l) => {
-      let t = l;
-      while (t.length > 1 && ctx.measureText(t).width > maxWidth) t = t.slice(0, -1);
-      return t === l ? l : `${t}...`;
+  ctx.stroke();
+  ctx.restore();
+
+  printDots(ctx, layout, CARD_PALETTE, SCALE);
+
+  ctx.save();
+  ctx.scale(SCALE, SCALE);
+  for (const t of layout.yTicks) write(t.text, plot.x - 5, t.y + 3.5, 10, 500, INK_2, { align: 'right' });
+  for (const t of layout.xTicks) write(t.text, t.x, plot.y + plot.h + 15, 10, 500, INK_2);
+  for (const n of layout.notes)
+    write(n.text, n.x, n.y + 12.5, n.wrap ? 9.5 : 11, n.wrap ? 500 : 700, n.tone === 'dim' ? INK_2 : INK, {
+      align: n.align,
+      max: n.w ? n.w + (n.wrap ? 14 : 0) : undefined,
     });
-  };
-  /** Biggest size that keeps the name on one line, else two lines, else three smaller lines. */
-  const headline = (text: string, maxWidth: number, start: number): { size: number; lines: string[] } => {
-    for (let size = start; size >= 72; size -= 6) {
-      ctx.font = `800 ${size}px ${FONT}`;
-      const l = wrap(text, maxWidth, 2);
-      if (l.length === 1 || (l.length === 2 && size <= 110 && !l[1]?.endsWith('...'))) {
-        if (ctx.measureText(l.join(' ')).width <= maxWidth || l.length === 2) return { size, lines: l };
-      }
-    }
-    ctx.font = `800 60px ${FONT}`;
-    return { size: 60, lines: wrap(text, maxWidth, 4) };
-  };
-  const drawHead = (text: string): void => {
-    const h = headline(text, W - pad * 2, 150);
-    ctx.fillStyle = INK;
-    ctx.font = `800 ${h.size}px ${FONT}`;
-    h.lines.forEach((l, i) => ctx.fillText(l, pad, y + h.size + i * Math.round(h.size * 1.08)));
-    y += h.size + (h.lines.length - 1) * Math.round(h.size * 1.08);
-  };
-
-  if (bits.artist && data.focus) {
-    ctx.fillStyle = INK_2;
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText('Chapter artist', pad, y);
-    y += 34;
-    drawHead(data.focus.name);
-    y += 70;
-    ctx.fillStyle = INK;
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText(focusLine(data.focus), pad, y, W - pad * 2);
-  } else if (bits.artist && data.topArtist) {
-    ctx.fillStyle = INK_2;
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText('Top artist', pad, y);
-    y += 34;
-    drawHead(data.topArtist);
-  }
-  const lines: string[] = [];
-  if (bits.track && data.topTrack) lines.push(`"${data.topTrack.name}" by ${data.topTrack.artist}`);
-  if (bits.minutes) lines.push(`${fmtHours(data.totalMinutes)} listened`);
-  if (bits.eras) lines.push(`${data.eraCount} artist eras`);
-  ctx.font = `700 44px ${FONT}`;
-  const rows = lines.flatMap((l) => wrap(l, W - pad * 2, 3));
-  const label =
-    data.focus && lines.length > 0 ? `ACROSS ALL YOUR LISTENING / ${data.rangeLabel.toUpperCase()}` : null;
-  // Block height: optional label, then one 72 px row per line; its last baseline sits 130 px above the footer.
-  const blockTop = H - pad - 130 - (rows.length > 0 ? (rows.length - 1) * 72 : 0) - (label ? 70 : 0);
-  if (rows.length > 0) {
-    ctx.fillStyle = INK;
-    ctx.fillRect(pad, blockTop - 70, W - pad * 2, 2);
-  }
-  let ys = blockTop;
-  if (label) {
-    ctx.fillStyle = INK_2;
-    ctx.font = `700 30px ${FONT}`;
-    ctx.fillText(label, pad, ys);
-    ys += 70;
-  }
-  ctx.fillStyle = INK;
-  ctx.font = `700 44px ${FONT}`;
-  for (const line of rows) {
-    ctx.fillText(line, pad, ys);
-    ys += 72;
-  }
-
-  ctx.fillStyle = INK_2;
-  ctx.font = `700 30px ${FONT}`;
-  ctx.fillText(`Taste Journey, from ${data.sourceLabel}`, pad, H - pad, W - pad * 2);
+  text.lines.forEach((l, k) => write(l, PAD, H - 82 + k * 21, 15, 700, INK));
+  write(text.footer, PAD, H - 18, 11, 500, INK_2);
+  ctx.restore();
 }
+
+export const cardAlt = (t: CardText) => [`${t.figure} ${t.title}`, t.caption, ...t.lines].join('. ');
 
 export function downloadShareCard(canvas: HTMLCanvasElement, filename: string): void {
   canvas.toBlob((blob) => {

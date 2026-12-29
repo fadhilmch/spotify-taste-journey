@@ -1,232 +1,146 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import Tool from '../Tool';
 import { useAppStore } from '../state/store';
 
+const openDemo = async () => {
+  const user = userEvent.setup();
+  render(<Tool onClose={() => {}} />);
+  await user.click(screen.getByRole('button', { name: 'Open the demo' }));
+  const go = (name: string | RegExp) => user.click(screen.getByRole('button', { name }));
+  return { user, go };
+};
+const look = () => useAppStore.getState().look;
+
 describe('Tool', () => {
-  it('starts empty, then loads the demo and switches views', async () => {
-    const user = userEvent.setup();
-    render(<Tool onClose={() => {}} />);
-    expect(screen.getByText(/Your own listening, told the same way/i)).toBeInTheDocument();
+  beforeEach(() => useAppStore.getState().reset());
 
-    await user.click(screen.getByRole('button', { name: 'Open the demo' }));
+  it('opens the demo as one story that leads to Explore', async () => {
+    const { go } = await openDemo();
     expect(screen.getAllByText(/invented demo data/i).length).toBeGreaterThan(0);
-    // The story flow is the first view: one chapter-by-chapter scroll.
-    expect(screen.getByText('Your listening, as one story')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Play story/i })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Explore' }));
-    await user.click(screen.getByRole('button', { name: 'Month by month' }));
-    expect(screen.getByRole('group', { name: 'Hours listened per month' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Origins and genres' }));
-    expect(screen.getByRole('img', { name: /Stream of genre share per month/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/Uncategorized/i).length).toBeGreaterThan(0);
-    // Legend adjacent to the stream names every group.
-    expect(screen.getAllByText(/Folk & acoustic/i).length).toBeGreaterThan(0);
-    // Browse the mix: open a group to reveal its artists.
-    await user.click(screen.getByRole('button', { name: /^Uncategorized/ }));
-    expect(screen.getByText(/never guessed/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Library' }));
-    expect(screen.getByText('Top artists')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Tracks' }));
-    expect(screen.getByText('Top tracks')).toBeInTheDocument();
-
-    expect(useAppStore.getState().source).toBe('demo');
-    expect(useAppStore.getState().genresAreDemo).toBe(true);
+    expect(screen.getByRole('heading', { name: /plays, one dot each/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /your biggest month/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /your quietest full year/ })).toBeInTheDocument();
+    await go('Open Explore');
+    expect(screen.getByRole('heading', { name: 'When do you listen?' })).toBeInTheDocument();
   });
 
-  it('renders the Story and Map views on demo data', async () => {
-    useAppStore.getState().reset();
-    const user = userEvent.setup();
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Open the demo' }));
+  it('keeps a lit artist and period while the arrangement changes', async () => {
+    const { user, go } = await openDemo();
+    await go('Explore');
+    await user.type(screen.getByRole('combobox', { name: /artist/i }), 'senja{Enter}');
+    await go('6 months');
+    expect(look()).toMatchObject({ artist: 'Senja Radio', period: ['2026-05', '2026-10'] });
+    const lit = screen.getByText('Senja Radio, May to October 2026').parentElement!.textContent;
+    for (const name of ['Week', 'Artists', 'Lifelines', 'Countries']) {
+      await go(name);
+      expect(screen.getByText('Senja Radio, May to October 2026').parentElement!.textContent).toBe(lit);
+    }
+    await go('Show all plays');
+    expect(look()).toMatchObject({ artist: null, period: null, arrangement: 'map' });
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Explore' }));
-    await user.click(screen.getByRole('button', { name: 'Habits' }));
-    expect(screen.getByText('Your habits and discoveries')).toBeInTheDocument();
-    // Artist chapters live in the Story, not here.
-    expect(screen.queryByText(/First obsession/i)).toBeNull();
-    // Hours by year: one row per year, in a zone the reader can change.
-    const heat = screen.getByRole('table', { name: /hour of the day/i });
-    expect(within(heat).getAllByRole('row').length).toBeGreaterThan(10);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Time zone' }), 'Asia/Tokyo');
-    expect(screen.getByText('Hours in Asia/Tokyo')).toBeInTheDocument();
-    expect(screen.getByText('All years, days in Asia/Tokyo')).toBeInTheDocument();
-    // Discoveries: tapping a month reveals the artists first heard then.
-    await user.click(screen.getAllByRole('button', { name: /[1-9]\d* new artist/i })[0]);
-    expect(screen.getByText(/first listen/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Narration/i)).not.toBeInTheDocument();
+  it('colours by how a play ended and isolates one kind from the key', async () => {
+    const { user, go } = await openDemo();
+    await go('Explore');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Colour' }), 'How the play ended');
+    const key = screen.getByRole('group', { name: /Colour key/ });
+    const forward = within(key).getByRole('button', { name: /^Forward button/ });
+    await user.click(forward);
+    expect(forward).toHaveAttribute('aria-pressed', 'true');
+    expect(look().key).toBe('Forward button');
+    // The kinds belong to one colour mode, so a new mode starts clean.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Colour' }), 'Genre');
+    expect(look().key).toBeNull();
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Origins and genres' }));
-    expect(
-      screen.getByRole('group', { name: /World map with one pin per artist origin country/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Where your music comes from/i)).toBeInTheDocument();
-    expect(screen.getByText(/never where you listened/i)).toBeInTheDocument();
-    expect(screen.getByText(/no origin on record/i)).toBeInTheDocument();
-    // List alternative to the map pins, with accessible country rows.
-    const list = screen.getByRole('list', { name: /Origins by country/i });
-    await user.click(within(list).getByRole('button', { name: /^Indonesia/ }));
-    expect(screen.getAllByText(/Senja Radio/i).length).toBeGreaterThan(0);
+  it('sets the period from the keyboard', async () => {
+    const { user, go } = await openDemo();
+    await go('Explore');
+    screen.getByRole('slider', { name: 'First month' }).focus();
+    await user.keyboard('{PageUp}{ArrowRight}');
+    expect(look().period).toEqual(['2017-07', '2026-10']);
+    await user.keyboard('{Home}');
+    expect(look().period).toBeNull();
+  });
+
+  it('follows an artist from the rankings into Explore', async () => {
+    const { user, go } = await openDemo();
+    await go('Close-ups');
+    expect(screen.getByRole('heading', { name: 'Who was on top, year by year?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^2026, 1st:/ }));
+    const name = screen
+      .getByRole('button', { name: /^Follow/ })
+      .textContent!.replace(/^Follow | in Explore$/g, '');
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: /^2025, 1st:/ })).toHaveFocus();
+    await go(/^Follow/);
+    expect(look()).toMatchObject({ artist: name, arrangement: 'lifelines' });
+  });
+
+  it('opens a repeat and walks through its day', async () => {
+    const { user, go } = await openDemo();
+    await go('Close-ups');
+    await go('On repeat');
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(12);
+    await go(/^Open \d/);
+    expect(screen.getByRole('heading', { name: 'What did one day sound like?' })).toBeInTheDocument();
+    const [first, second] = [...document.querySelectorAll<HTMLElement>('[data-play]')];
+    first.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(second).toHaveFocus();
+    await go('Day after');
+    expect(screen.getByRole('button', { name: 'Day before' })).toBeEnabled();
+  });
+
+  it('shows origins and genres, with the unknown left unknown', async () => {
+    const { user, go } = await openDemo();
+    await go('Close-ups');
+    await go('Origins and genres');
+    expect(screen.getByText(/never where you listened/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Indonesia/ }));
+    expect(screen.getByRole('button', { name: 'Senja Radio' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^No genre known/ }));
+    expect(screen.getByText(/never guessed/)).toBeInTheDocument();
+    await go('See No genre known in Explore');
+    expect(look()).toMatchObject({ colour: 'genre', key: 'No genre known' });
+  });
+
+  it('lists artists, and their tracks once one is picked', async () => {
+    const { user, go } = await openDemo();
+    await go('Library');
+    const artists = screen.getByRole('region', { name: /artists$/ });
+    await user.type(screen.getByRole('searchbox', { name: 'Find an artist' }), 'arunika');
+    await user.click(within(artists).getByRole('button', { name: /Arunika/ }));
+    expect(screen.getByRole('heading', { name: /tracks by Arunika$/ })).toBeInTheDocument();
+    await go('See Arunika in Explore');
+    expect(look().artist).toBe('Arunika');
+  });
+
+  it('describes the card in words that follow the choices', async () => {
+    const { user, go } = await openDemo();
+    await go('Share');
+    // jsdom has no canvas, so the page says that the card cannot be drawn.
+    expect(screen.getByRole('alert')).toHaveTextContent('could not draw the card');
+    expect(screen.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Hours' }));
+    expect(screen.getByRole('checkbox', { name: 'Hours' })).not.toBeChecked();
   });
 
   it('shows the import guide from the empty state and the nav', async () => {
-    useAppStore.getState().reset();
     const user = userEvent.setup();
     render(<Tool onClose={() => {}} />);
-
     await user.click(screen.getByRole('button', { name: 'How to get your Spotify export' }));
-    expect(useAppStore.getState().view).toBe('guide');
     expect(screen.getByText('Bring your listening history')).toBeInTheDocument();
     expect(screen.getByText('Pick Extended streaming history')).toBeInTheDocument();
-    expect(screen.getByText(/read in this tab and never uploaded/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Understanding your data/i })).toHaveAttribute(
       'href',
       'https://support.spotify.com/us/article/understanding-your-data/',
     );
-
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getByRole('button', { name: 'About' }));
-    expect(screen.getByText('How to get your export')).toBeInTheDocument();
-    // About has two pages; the method page is reachable from the section chips.
     await user.click(screen.getByRole('button', { name: 'How this is counted' }));
     expect(useAppStore.getState().view).toBe('method');
-    await user.click(screen.getByRole('button', { name: 'Get your export' }));
-    expect(screen.queryByRole('group', { name: 'Hours listened per month' })).not.toBeInTheDocument();
-    useAppStore.getState().setView('journey');
-  });
-
-  it('switches time ranges', async () => {
-    const user = userEvent.setup();
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getByRole('button', { name: '6 months' }));
-    expect(useAppStore.getState().range).toBe('6m');
-  });
-
-  it('shows time-range chips only on views they filter', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    expect(screen.queryByRole('button', { name: '6 months' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Explore' }));
-    expect(screen.getByRole('button', { name: '6 months' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Habits' }));
-    expect(screen.queryByRole('button', { name: '6 months' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Library' }));
-    expect(screen.getByRole('button', { name: '6 months' })).toBeInTheDocument();
-    // Share draws its card from the range, so the chips are shown there too.
-    await user.click(screen.getByRole('button', { name: 'Share' }));
-    expect(screen.getByRole('button', { name: '6 months' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '6 months' }));
-    // The Top genre toggle is not offered.
-    expect(screen.queryByRole('checkbox', { name: /Top genre/i })).not.toBeInTheDocument();
-    // Pages without chips say they cover all time.
-    await user.click(screen.getByRole('button', { name: 'Explore' }));
-    expect(screen.queryByText(/Scope:/)).not.toBeInTheDocument();
-  });
-
-  it('ends the story with links into the rest of the app', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getByRole('button', { name: 'See your habits' }));
-    expect(useAppStore.getState().view).toBe('story');
-    expect(screen.getByRole('button', { name: 'Habits' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('opens an artist panel from the library and jumps back into the story', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getByRole('button', { name: 'Library' }));
-    await user.click(screen.getByRole('button', { name: 'Artists' }));
-    const tile = document.querySelector('.tj-tile-btn') as HTMLElement;
-    await user.click(tile);
-    expect(document.querySelector('.tj-artist-panel')).not.toBeNull();
-    expect(screen.getByText(/First heard/)).toBeInTheDocument();
-  });
-
-  it('adds habit chapters to the story when play events exist', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    expect(screen.getByText(/Your quiet hours/)).toBeInTheDocument();
-  });
-
-  it('links a story chapter to its artist in the library', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getAllByRole('button', { name: /^Library: / })[0]);
-    expect(useAppStore.getState().view).toBe('artists');
-    expect(document.querySelector('.tj-artist-panel')).not.toBeNull();
-  });
-
-  it('has a month strip, an optional origins step with a notice and Skip, and a contextual share chapter', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    expect(document.querySelectorAll('.tj-strip i').length).toBeGreaterThan(10);
-    // The demo already has sample origins, so the cards must not claim to be locked.
-    expect(screen.queryByRole('button', { name: 'Add artist origins' })).toBeNull();
-    // ...and Act III shows the country map instead of the origins step.
-    expect(screen.getByText('Indonesia leads 9 countries')).toBeInTheDocument();
-    expect(screen.queryByText(/a lookup that you choose to start/i)).toBeNull();
-    for (const act of ['Who you were', 'How you listen', 'Where it comes from']) {
-      expect(screen.getByRole('heading', { name: act })).toBeInTheDocument();
-    }
-    await user.click(screen.getByRole('button', { name: /^Make a share card from / }));
-    expect(useAppStore.getState().view).toBe('share');
-    expect(useAppStore.getState().shareFocus).not.toBeNull();
-  });
-
-  it('opens an artist as a chapter from the library', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    await user.click(screen.getByRole('button', { name: 'Library' }));
-    await user.click(screen.getByRole('button', { name: 'Artists' }));
-    await user.click(document.querySelector('.tj-tile-btn') as HTMLElement);
-    await user.click(screen.getByRole('button', { name: /as a chapter$/ }));
-    expect(useAppStore.getState().view).toBe('flow');
-    expect(document.querySelector('[data-beat] .tj-flow-links')).not.toBeNull();
-    expect(useAppStore.getState().artistChapter).not.toBeNull();
-  });
-
-  it('labels an artist-start share card as the chapter artist, not the top artist', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    useAppStore.getState().setShareFocus('Senja Radio');
-    await user.click(screen.getByRole('button', { name: 'Share' }));
-    expect(screen.getByRole('checkbox', { name: 'Chapter artist' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Top artist' })).toBeNull();
-    expect(screen.getByText(/covers that artist over all time/)).toBeInTheDocument();
-  });
-
-  it('shows the origins step and the consent notice only while no origins exist', async () => {
-    const user = userEvent.setup();
-    useAppStore.getState().setView('flow');
-    render(<Tool onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Demo data' }));
-    useAppStore.setState({ genres: {}, genresAreDemo: false });
-    expect(await screen.findByRole('heading', { name: 'Where your artists come from' })).toBeInTheDocument();
-    expect(screen.getByText(/artist names only, one request each to MusicBrainz/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add artist origins' })).toBeInTheDocument();
   });
 });
 

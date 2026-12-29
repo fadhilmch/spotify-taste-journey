@@ -1,29 +1,35 @@
 import { create } from 'zustand';
 import { browserZone } from '../data/zone';
-import { buildDemoAggregates, buildDemoEvents, DEMO_GENRES } from '../data/demoData';
+import { buildDemoEvents, DEMO_GENRES } from '../data/demoData';
 import { matchArtists, normalizeArtistName } from '../data/genreService';
 import { readCollectionFile, type CollectionStats } from '../data/collection';
 import type { ParseSummary } from '../data/types';
 import { keptPlays, type LeaveOut } from '../data/cleanup';
-import { foldEvents } from '../data/parseExport';
+import { spanOf, uniqueArtists } from '../data/parseExport';
 import { extractZipJson, isZipName, type FileReport, type PickedFile } from '../data/importFiles';
-import { uniqueArtists } from '../data/stats';
-import type { ArtistGenre, ArtistOrigin, PlayAggregate, PlayEvent, View } from '../data/types';
+import type { ArtistGenre, ArtistOrigin, PlayEvent, View } from '../data/types';
+import type { Arrangement } from '../dots/layouts';
+import type { Colour } from '../dots/paint';
 
 export type Source = 'demo' | 'export' | null;
 export type MatchState = 'idle' | 'matching' | 'done' | 'error';
 
-export interface CardBits {
-  artist: boolean;
-  track: boolean;
-  minutes: boolean;
-  eras: boolean;
+/** What the person has set up in Explore. Names and month keys, so it survives a new time zone or a cleanup. */
+export interface Look {
+  arrangement: Arrangement;
+  colour: Colour;
+  artist: string | null;
+  /** First and last month, YYYY-MM. */
+  period: readonly [string, string] | null;
+  /** One entry of the colour key. */
+  key: string | null;
 }
+const FIRST_LOOK: Look = { arrangement: 'field', colour: 'none', artist: null, period: null, key: null };
 
 interface AppState {
   source: Source;
   fileName: string | null;
-  parseInfo: Omit<ParseSummary, 'aggregates' | 'events'> | null;
+  parseInfo: Omit<ParseSummary, 'events'> | null;
   /** Per picked file: recognized as listening history or skipped, and why. */
   fileReports: FileReport[] | null;
   /** Your export as read, kept so plays left out can come back without reading the files again. */
@@ -32,7 +38,6 @@ interface AppState {
   leaveOut: LeaveOut;
   /** The page for choosing what to leave out is open. */
   cleaning: boolean;
-  aggregates: PlayAggregate[];
   events: PlayEvent[];
   genres: Record<string, ArtistGenre>;
   genresAreDemo: boolean;
@@ -46,11 +51,11 @@ interface AppState {
   loading: boolean;
   error: string | null;
   view: View;
-  range: string;
-  month: string | null;
+  look: Look;
+  /** The day open on the Days page, in days since the epoch; null opens the first suggestion. */
+  day: number | null;
   /** IANA time zone every hour, weekday and day figure is read in. */
   zone: string;
-  cardBits: CardBits;
 
   loadDemo: () => void;
   loadFile: (file: File) => Promise<void>;
@@ -62,19 +67,11 @@ interface AppState {
   startMatching: () => Promise<void>;
   loadCollection: (file: File) => Promise<void>;
   setView: (v: View) => void;
-  /** Artist the story should scroll to when it opens. */
-  libraryArtist: string | null;
-  setLibraryArtist: (a: string | null) => void;
-  artistChapter: string | null;
-  setArtistChapter: (a: string | null) => void;
-  shareFocus: string | null;
-  setShareFocus: (a: string | null) => void;
-  storyFocus: string | null;
-  setStoryFocus: (a: string | null) => void;
-  setRange: (r: string) => void;
-  setMonth: (m: string) => void;
+  setLook: (l: Partial<Look>) => void;
+  /** Changes what Explore shows and goes there. */
+  explore: (l: Partial<Look>) => void;
+  openDay: (day: number) => void;
   setZone: (z: string) => void;
-  toggleCardBit: (k: keyof CardBits) => void;
   clearError: () => void;
   reset: () => void;
 }
@@ -109,7 +106,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   fullImport: null,
   leaveOut: new Set(),
   cleaning: false,
-  aggregates: [],
   events: [],
   genres: {},
   genresAreDemo: false,
@@ -122,19 +118,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   loading: false,
   loadProgress: null,
   error: null,
-  view: 'flow',
-  libraryArtist: null,
-  artistChapter: null,
-  shareFocus: null,
-  storyFocus: null,
-  range: 'all',
-  month: null,
+  view: 'story',
+  look: FIRST_LOOK,
+  day: null,
   zone: browserZone(),
-  cardBits: { artist: true, track: true, minutes: true, eras: false },
 
   loadDemo: () => {
     matchAbort?.abort();
-    const aggregates = buildDemoAggregates();
     set({
       source: 'demo',
       fileName: null,
@@ -143,8 +133,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       fullImport: null,
       leaveOut: new Set(),
       cleaning: false,
-      aggregates,
       events: buildDemoEvents(),
+      // The demo's hours are written as UTC, so its evenings stay evenings for everyone.
+      zone: 'UTC',
       genres: { ...DEMO_GENRES },
       genresAreDemo: true,
       origins: {},
@@ -155,7 +146,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       matchError: null,
       loading: false,
       error: null,
-      month: null,
+      look: FIRST_LOOK,
+      day: null,
     });
   },
 
@@ -213,7 +205,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         },
       );
       const { summary, reports } = result;
-      const { aggregates, events, ...parseInfo } = summary;
+      const { events, ...parseInfo } = summary;
       set({
         source: 'export',
         fileName: files.length === 1 ? files[0].name : `${files.length} files`,
@@ -222,8 +214,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         fullImport: summary,
         leaveOut: new Set(),
         cleaning: false,
-        aggregates,
         events,
+        zone: browserZone(),
+        view: 'story',
         genres: {},
         genresAreDemo: false,
         origins: {},
@@ -234,7 +227,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         matchError: null,
         loading: false,
         error: null,
-        month: null,
+        look: FIRST_LOOK,
+        day: null,
         loadProgress: null,
       });
       // No genre matching here on purpose: matching sends artist names to
@@ -247,15 +241,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   setCleaning: (cleaning) => set({ cleaning }),
 
   applyLeaveOut: (leaveOut) => {
-    const { fullImport, parseInfo, aggregates: before, matchState, ...s } = get();
+    const { fullImport, parseInfo, events: before, matchState, look } = get();
     if (!fullImport || !parseInfo) return;
     const events = keptPlays(fullImport.events, leaveOut);
     if (events.length === 0) return;
-    const { aggregates, ...counts } = foldEvents(events);
-    const artists = new Set(aggregates.map((a) => a.artist));
-    const still = (name: string | null) => (name !== null && artists.has(name) ? name : null);
-    const inSpan =
-      s.month !== null && s.month >= counts.firstTs!.slice(0, 7) && s.month <= counts.lastTs!.slice(0, 7);
+    const artists = new Set(events.map((e) => e.artist));
     // The lookup works through a list of names, so a running one starts over with the new list. A finished
     // one goes on only when artists came back. Names already looked up are read from the cache.
     const known = new Set(before.map((a) => a.artist));
@@ -266,25 +256,21 @@ export const useAppStore = create<AppState>((set, get) => ({
       leaveOut,
       cleaning: false,
       events,
-      aggregates,
-      parseInfo: { ...parseInfo, ...counts },
-      month: inSpan ? s.month : null,
-      libraryArtist: still(s.libraryArtist),
-      artistChapter: still(s.artistChapter),
-      shareFocus: still(s.shareFocus),
-      storyFocus: still(s.storyFocus),
+      parseInfo: { ...parseInfo, eventCount: events.length, ...spanOf(events) },
+      look: { ...look, artist: look.artist !== null && artists.has(look.artist) ? look.artist : null },
+      day: null,
       matchState: lookUp ? 'idle' : matchState,
     });
     if (lookUp) void get().startMatching();
   },
 
   startMatching: async () => {
-    const { aggregates, matchState } = get();
-    if (aggregates.length === 0 || matchState === 'matching') return;
+    const { events, matchState } = get();
+    if (events.length === 0 || matchState === 'matching') return;
     matchAbort?.abort();
     const controller = new AbortController();
     matchAbort = controller;
-    const names = uniqueArtists(aggregates);
+    const names = uniqueArtists(events);
     set({ matchState: 'matching', matchProgress: { done: 0, total: names.length }, matchError: null });
     try {
       const found = await matchArtists(names, {
@@ -312,8 +298,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const { origins, stats } = await readCollectionFile(file);
       // Keep only artists that are in the loaded history, left out or not: nothing else is kept in memory.
-      const { fullImport, aggregates } = get();
-      const mine = new Set((fullImport?.aggregates ?? aggregates).map((a) => normalizeArtistName(a.artist)));
+      const { fullImport, events } = get();
+      const mine = new Set(uniqueArtists(fullImport?.events ?? events).map(normalizeArtistName));
       const kept: Record<string, ArtistOrigin> = {};
       for (const [k, v] of Object.entries(origins)) if (mine.has(k)) kept[k] = v;
       set({ origins: kept, collectionStats: stats, collectionError: null });
@@ -325,14 +311,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setView: (view) => set({ view, cleaning: false }),
-  setLibraryArtist: (libraryArtist) => set({ libraryArtist }),
-  setArtistChapter: (artistChapter) => set({ artistChapter }),
-  setShareFocus: (shareFocus) => set({ shareFocus }),
-  setStoryFocus: (storyFocus) => set({ storyFocus }),
-  setRange: (range) => set({ range }),
-  setMonth: (month) => set({ month }),
+  setLook: (l) => set((s) => ({ look: { ...s.look, ...l } })),
+  explore: (l) => set((s) => ({ look: { ...s.look, ...l }, view: 'explore', cleaning: false })),
+  openDay: (day) => set({ day, view: 'days', cleaning: false }),
   setZone: (zone) => set({ zone }),
-  toggleCardBit: (k) => set((s) => ({ cardBits: { ...s.cardBits, [k]: !s.cardBits[k] } })),
 
   clearError: () => set({ error: null }),
   reset: () => {
@@ -345,7 +327,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       fullImport: null,
       leaveOut: new Set(),
       cleaning: false,
-      aggregates: [],
       events: [],
       genres: {},
       genresAreDemo: false,
@@ -358,7 +339,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       loading: false,
       loadProgress: null,
       error: null,
-      month: null,
+      look: FIRST_LOOK,
+      day: null,
     });
   },
 }));

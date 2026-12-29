@@ -1,4 +1,5 @@
 import { gzipSync } from 'fflate';
+import { event } from './histories';
 import { describe, expect, it } from 'vitest';
 import { readCollectionFile, resolveCollection } from '../data/collection';
 
@@ -105,7 +106,7 @@ describe('store.loadCollection', () => {
   it('keeps only artists that are in the loaded history and clears on reset', async () => {
     const { useAppStore } = await import('../state/store');
     useAppStore.setState({
-      aggregates: [{ month: '2024-01', artist: 'Mine', track: 't', ms: 1000 }],
+      events: [event('2024-01-01T10:00:00Z', 'Mine')],
     });
     const text = [
       row('Mine', [c('Mine', 100, { country: 'NO' })]),

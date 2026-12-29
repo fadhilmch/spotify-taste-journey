@@ -20,14 +20,13 @@ describe('leaving plays out, in the tool', () => {
       ...Array.from({ length: 60 }, (_, i) => play(i * 5, 'Quiet Harbour', `Song ${i % 7}`)),
       play(3, 'Quiet Harbour', 'Baby Shark'),
     ]);
-    const { aggregates, events, ...parseInfo } = full;
+    const { events, ...parseInfo } = full;
     useAppStore.setState({
       source: 'export',
       fullImport: full,
-      aggregates,
       events,
       parseInfo,
-      view: 'artists',
+      view: 'library',
     });
   });
 

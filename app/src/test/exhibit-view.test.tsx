@@ -31,8 +31,9 @@ describe('Exhibit', () => {
     vi.stubGlobal('fetch', vi.fn(serve));
     render(<Exhibit onOpenTool={() => {}} />);
     const box = await screen.findByRole('combobox');
-    await userEvent.type(box, 'tulus{Enter}');
-    expect(box).toHaveValue('Tulus');
+    const [top] = (JSON.parse(file('meta.json').toString()) as { artists: string[] }).artists;
+    await userEvent.type(box, `${top.toLowerCase()}{Enter}`);
+    expect(box).toHaveValue(top);
     expect(box.parentElement).toHaveTextContent(/plays/);
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(box).toHaveValue('');

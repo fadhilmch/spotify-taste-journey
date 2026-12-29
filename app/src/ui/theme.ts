@@ -10,9 +10,11 @@ export const GROUP_COLORS: Record<string, string> = {
   'R&B & soul': SLOTS[4],
   Jazz: SLOTS[5],
   'Folk & acoustic': SLOTS[6],
-  'Ambient & classical': 'var(--ink-2)',
+  'Ambient & classical': 'var(--ink)',
   'Latin & world': 'var(--c8)',
 };
+
+export const GENRES = Object.keys(GROUP_COLORS);
 
 /** Everyone past the last slot shares this grey; their names are always written out. */
 export const OTHER_COLOR = 'var(--other)';

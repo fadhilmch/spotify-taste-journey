@@ -57,3 +57,8 @@ export function countryForAlpha2(alpha2: string | null | undefined): CountryShap
 export function countryName(alpha2: string): string {
   return COUNTRY_INFO[alpha2.toUpperCase()]?.name ?? alpha2.toUpperCase();
 }
+
+/** Land without Antarctica (ISO 010), which holds no artists and takes a fifth of the height. */
+export const WORLD_LAND = worldShapes().shapes.filter((s) => s.id !== '010');
+/** Height of the map without it. */
+export const LAND_H = 430;

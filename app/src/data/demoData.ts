@@ -1,4 +1,4 @@
-import type { ArtistGenre, PlayAggregate, PlayEvent } from './types';
+import type { ArtistGenre, PlayEvent } from './types';
 
 /**
  * Fictional demo dataset so the app is fully explorable before a real export
@@ -340,15 +340,19 @@ function levelAt(a: DemoArtist, key: string): number {
   return cur + (next - cur) * (m === 11 ? 0.25 : 0.5);
 }
 
-let aggCache: PlayAggregate[] | null = null;
+/** How much of a track a month should hold; the plays are drawn from these. */
+interface PlannedTrack {
+  month: string;
+  artist: string;
+  track: string;
+  ms: number;
+}
 
-/** Deterministic fictional aggregates, same shape as a parsed export. */
-export function buildDemoAggregates(): PlayAggregate[] {
-  if (aggCache) return aggCache.map((r) => ({ ...r }));
+function demoPlan(): PlannedTrack[] {
   const keys = demoMonthKeys();
   const rnd = mulberry32(20261021);
   const monthFactor = keys.map(() => 0.92 + rnd() * 0.16);
-  const aggs: PlayAggregate[] = [];
+  const aggs: PlannedTrack[] = [];
   for (const a of DEMO_ARTISTS) {
     const firstYear = a.levels.findIndex((v) => v > 0);
     const startKey = a.start ?? `${FIRST_YEAR + firstYear}-01`;
@@ -375,9 +379,7 @@ export function buildDemoAggregates(): PlayAggregate[] {
       aggs.push({ month: keys[i], artist: f.name, track: f.track, ms });
     }
   }
-  aggs.sort((x, y) => (x.month < y.month ? -1 : x.month > y.month ? 1 : 0));
-  aggCache = aggs;
-  return aggs.map((r) => ({ ...r }));
+  return aggs.sort((x, y) => (x.month < y.month ? -1 : x.month > y.month ? 1 : 0));
 }
 
 export const DEMO_GENRES: Record<string, ArtistGenre> = Object.fromEntries(
@@ -395,41 +397,44 @@ export const DEMO_GENRES: Record<string, ArtistGenre> = Object.fromEntries(
 
 /** Forward-button share of plays per year, 2016 to 2026: it climbs, peaks in 2024, then eases. */
 const FWD_RATE = [0.17, 0.2, 0.28, 0.36, 0.3, 0.24, 0.35, 0.45, 0.52, 0.4, 0.33];
-/** Share of plays begun by choosing (click, play button) per year. */
+/** Share of plays begun by a click rather than by the song before ending, per year. */
 const CHOSEN_RATE = [0.32, 0.3, 0.26, 0.22, 0.28, 0.3, 0.24, 0.2, 0.18, 0.22, 0.25];
 /** Relative weight of each hour of the day; 21:00 is clearly the busiest. */
 const HOUR_WEIGHT = [
   0.6, 0.3, 0.15, 0.1, 0.1, 0.2, 0.6, 1.2, 1.4, 1, 0.9, 1, 1.3, 1.1, 1, 1, 1.2, 1.6, 2.2, 3, 3.6, 5, 3.2, 1.4,
 ];
-/** Years with songs on repeat, and how many loops each. */
+/** Years with a song on repeat for a week, and on how many evenings. */
 const LOOPS: Record<number, number> = { 2017: 3, 2019: 4, 2022: 5, 2023: 2, 2025: 4 };
 const DEMO_PLATFORMS = ['android', 'android', 'ios', 'windows', 'mac'];
-const EVENT_TARGET = 30000;
+const EVENT_TARGET = 48000;
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
+/** Every song has one length, most of them between two and a half and five minutes. */
+function songLength(track: string): number {
+  const rnd = mulberry32([...track].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
+  return Math.round(130_000 + ((rnd() + rnd() + rnd()) / 3) * 200_000);
 }
 
+let eventCache: PlayEvent[] | null = null;
+
 /**
- * Fictional per-play events that match the demo aggregates in spirit (not
- * row-for-row): the same artists and months, evening-heavy hours, a forward
- * share that changes by year, some tracks on repeat and a phone-first platform
- * mix. Deterministic via the same seeded generator.
+ * Fictional plays drawn from the plan: listening comes in sessions, mostly in the evening and at weekends, an
+ * artist often stays on for a few songs, the forward share changes by year, and some songs run on repeat.
+ * Seeded, so everyone sees the same demo.
  */
 export function buildDemoEvents(): PlayEvent[] {
-  const aggs = buildDemoAggregates();
+  if (eventCache) return eventCache;
   const albumOf = new Map<string, string>();
   for (const a of DEMO_ARTISTS)
     a.tracks.forEach((t, i) => {
       if (a.albums.length > 0) albumOf.set(`${a.name}\u0000${t}`, a.albums[i % a.albums.length]);
     });
   const rnd = mulberry32(777);
-  const byMonth = new Map<string, PlayAggregate[]>();
+  const byMonth = new Map<string, PlannedTrack[]>();
   let totalMs = 0;
-  for (const r of aggs) {
-    let list = byMonth.get(r.month);
-    if (!list) byMonth.set(r.month, (list = []));
-    list.push(r);
+  for (const r of demoPlan()) {
+    const list = byMonth.get(r.month);
+    if (list) list.push(r);
+    else byMonth.set(r.month, [r]);
     totalMs += r.ms;
   }
   const hourTotal = HOUR_WEIGHT.reduce((s, v) => s + v, 0);
@@ -441,114 +446,79 @@ export function buildDemoEvents(): PlayEvent[] {
     }
     return 21;
   };
-  const events: PlayEvent[] = [];
-  const mk = (
-    y: number,
-    m: number,
-    day: number,
-    hour: number,
-    minute: number,
-    artist: string,
-    track: string,
-    fwd: boolean,
-    startReason: string,
-    ms: number,
-  ): PlayEvent => ({
-    ts: `${y}-${pad(m)}-${pad(day)}T${pad(hour)}:${pad(minute)}`,
-    artist,
-    track,
-    ms,
-    skipped: fwd && rnd() < 0.9,
-    reasonEnd: fwd ? 'fwdbtn' : 'trackdone',
-    reasonStart: startReason,
-    album: albumOf.get(`${artist}\u0000${track}`) ?? null,
-    shuffle: rnd() < 0.55,
-    offline: rnd() < 0.06,
-    platform: DEMO_PLATFORMS[Math.floor(rnd() * DEMO_PLATFORMS.length)],
-  });
-  const reasonStart = (yi: number, fwdRate: number): string => {
-    const r = rnd();
-    const chosen = CHOSEN_RATE[yi];
-    if (r < chosen) return r < chosen * 0.7 ? 'clickrow' : 'playbtn';
-    if (r < chosen + fwdRate * 0.85) return 'fwdbtn';
-    return 'trackdone';
+  const pickRow = (rows: PlannedTrack[]): PlannedTrack => {
+    let x = rnd() * rows.reduce((s, r) => s + r.ms, 0);
+    for (const r of rows) if ((x -= r.ms) <= 0) return r;
+    return rows[rows.length - 1];
   };
-  const monthly = [...byMonth.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
-  const loopHours = new Set<string>();
-  const loops: PlayEvent[] = [];
-  for (const [key, rows] of monthly) {
-    const y = Number(key.slice(0, 4));
-    const m = Number(key.slice(5, 7));
+
+  const events: PlayEvent[] = [];
+  for (const [key, rows] of byMonth) {
+    const [y, m] = key.split('-').map(Number);
     const yi = y - FIRST_YEAR;
-    const monthMs = rows.reduce((s, r) => s + r.ms, 0);
-    const n = Math.round((monthMs / totalMs) * EVENT_TARGET);
-    const cum: number[] = [];
-    let acc = 0;
-    for (const r of rows) cum.push((acc += r.ms));
-    for (let p = 0; p < n; p++) {
-      const x = rnd() * acc;
-      let lo = 0;
-      let hi = cum.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (cum[mid] < x) lo = mid + 1;
-        else hi = mid;
-      }
-      const row = rows[lo];
-      const day = 1 + Math.floor(rnd() * 28);
-      // Weekday rhythm: Fridays and Saturdays listen heaviest, midweek lighter.
-      const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();
-      const wdWeight = wd === 5 || wd === 6 ? 1 : wd === 0 ? 0.9 : 0.62;
-      if (rnd() > wdWeight) continue;
-      const rate = Math.min(0.9, FWD_RATE[yi] + (row.artist === 'Voltage Park' ? 0.12 : 0));
-      const fwd = rnd() < rate;
-      const ms = fwd ? 4000 + Math.floor(rnd() * 28000) : 120000 + Math.floor(rnd() * 130000);
-      events.push(
-        mk(
-          y,
-          m,
-          day,
-          pickHour(),
-          Math.floor(rnd() * 60),
-          row.artist,
-          row.track,
-          fwd,
-          reasonStart(yi, rate),
-          ms,
-        ),
-      );
-    }
-    // Songs on repeat: one track, 5 to 8 plays a few minutes apart, late in the evening.
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    /** Hours with a session in them, so two sessions never overlap. */
+    const taken = new Set<number>();
+    /** Adds one play that starts at `at` (ms) and returns when the next can start. */
+    const play = (at: number, row: PlannedTrack, fwd: boolean, start: string, ms: number): number => {
+      events.push({
+        ts: new Date(at + ms).toISOString().slice(0, 19) + 'Z',
+        artist: row.artist,
+        track: row.track,
+        ms,
+        skipped: fwd && rnd() < 0.9,
+        reasonEnd: fwd ? 'fwdbtn' : 'trackdone',
+        reasonStart: start,
+        album: albumOf.get(`${row.artist}\u0000${row.track}`) ?? null,
+        shuffle: rnd() < 0.55,
+        offline: rnd() < 0.06,
+        platform: DEMO_PLATFORMS[Math.floor(rnd() * DEMO_PLATFORMS.length)],
+      });
+      return at + ms + 1000;
+    };
+
+    // One song on repeat over a few evenings in a row, 5 to 8 plays each time.
     if (m === 3 + ((y * 7) % 8) && LOOPS[y]) {
-      const heavy = [...rows].sort((a, b) => b.ms - a.ms).slice(0, 6);
-      for (let l = 0; l < LOOPS[y]; l++) {
-        const row = heavy[Math.floor(rnd() * heavy.length)];
-        const day = 2 + l * 6;
-        const hour = 22;
-        const count = 5 + Math.floor(rnd() * 4);
-        const first = Math.floor(rnd() * 20);
-        loopHours.add(`${y}-${pad(m)}-${pad(day)}T${pad(hour)}`);
-        for (let c = 0; c < count; c++)
-          loops.push(
-            mk(
-              y,
-              m,
-              day,
-              hour,
-              first + c * 3,
-              row.artist,
-              row.track,
-              false,
-              c === 0 ? 'clickrow' : 'trackdone',
-              190000,
-            ),
-          );
+      const heavy = [...rows].sort((a, b) => b.ms - a.ms);
+      const row = heavy[Math.floor(rnd() * 6)];
+      for (let day = 2; day < 2 + LOOPS[y]; day++) {
+        for (const h of [21, 22]) taken.add(day * 24 + h);
+        let at = Date.UTC(y, m - 1, day, 22, Math.floor(rnd() * 20));
+        const times = 5 + Math.floor(rnd() * 4);
+        for (let c = 0; c < times; c++)
+          at = play(at, row, false, c === 0 ? 'clickrow' : 'trackdone', songLength(row.track));
       }
+    }
+
+    let left = Math.round((rows.reduce((s, r) => s + r.ms, 0) / totalMs) * EVENT_TARGET);
+    for (let tries = 0; left > 0 && tries < 4000; tries++) {
+      const day = 1 + Math.floor(rnd() * days);
+      // Fridays and Saturdays listen heaviest, midweek lighter.
+      const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();
+      if (rnd() > (wd === 5 || wd === 6 ? 1 : wd === 0 ? 0.9 : 0.62)) continue;
+      const hour = pickHour();
+      const songs = Math.min(left, 3 + Math.floor(rnd() * 16));
+      const hours = Array.from({ length: Math.ceil(songs / 15) + 1 }, (_, k) => day * 24 + hour + k);
+      if (hours.some((h) => taken.has(h))) continue;
+      hours.forEach((h) => taken.add(h));
+      let at = Date.UTC(y, m - 1, day, hour, Math.floor(rnd() * 60));
+      let row = pickRow(rows);
+      for (let k = 0; k < songs; k++) {
+        if (k > 0) {
+          const same = rows.filter((r) => r.artist === row.artist);
+          row = pickRow(rnd() < 0.45 ? same : rows);
+        }
+        const rate = Math.min(0.9, FWD_RATE[yi] + (row.artist === 'Voltage Park' ? 0.12 : 0));
+        const fwd = rnd() < rate;
+        const chosen = k === 0 || rnd() < CHOSEN_RATE[yi];
+        const full = songLength(row.track);
+        // Most skips come early and a few late.
+        const ms = fwd ? Math.min(full, 3000 + Math.floor(-Math.log(1 - rnd()) * 32_000)) : full;
+        at = play(at, row, fwd, chosen ? 'clickrow' : 'trackdone', ms);
+      }
+      left -= songs;
     }
   }
-  // Keep other plays out of the hour where a loop runs, so the run stays unbroken.
-  const kept = events.filter((e) => !loopHours.has(e.ts.slice(0, 13)));
-  kept.push(...loops);
-  kept.sort((x, y) => (x.ts < y.ts ? -1 : x.ts > y.ts ? 1 : 0));
-  return kept;
+  eventCache = events.sort((x, y) => (x.ts < y.ts ? -1 : x.ts > y.ts ? 1 : 0));
+  return eventCache;
 }

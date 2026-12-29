@@ -8,10 +8,6 @@ const summary: ParseSummary = {
   format: 'extended',
   firstTs: '2024-01-01T10:00:00Z',
   lastTs: '2024-01-02T10:00:00Z',
-  aggregates: [
-    { month: '2024-01', artist: 'Real Artist', track: 'Song', ms: 120000 },
-    { month: '2024-01', artist: 'Real Artist', track: 'Song 2', ms: 60000 },
-  ],
   events: [
     {
       ts: '2024-01-01T10:00:00Z',
