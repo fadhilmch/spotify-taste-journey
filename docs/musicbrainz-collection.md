@@ -23,7 +23,7 @@ One line per artist name. It holds your minutes for that artist and up to five r
 
 ## Using the file in the app
 
-Open the tool (`#tool`), load your export, then go to Explore, Origins and genres. Select **Choose collection file**. Pick `artists.jsonl` (a gzipped copy works too). The app reads it in your browser, nothing is uploaded, and the file is not stored. It keeps only the country of artists that are in your loaded history, and only when the match is clear:
+Open the tool (`#tool`), load your export, then go to Close-ups, Origins and genres. Select **Choose collection file**. Pick `artists.jsonl` (a gzipped copy works too). The app reads it in your browser, nothing is uploaded, and the file is not stored. It keeps only the country of artists that are in your loaded history, and only when the match is clear:
 
 - the candidate scores 100,
 - its name or an alias equals the artist name (ignoring case, spacing and curly apostrophes),
