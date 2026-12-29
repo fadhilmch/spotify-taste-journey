@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAppStore } from '../state/store';
-import { uniqueArtists } from '../data/stats';
+import { uniqueArtists } from '../data/parseExport';
 import { Button, Card } from './primitives';
 
 /** Requests are paced at 1.1 s each (RATE_MS in data/genreService.ts). */
@@ -27,8 +27,8 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
   const matchProgress = useAppStore((s) => s.matchProgress);
   const matchError = useAppStore((s) => s.matchError);
   const startMatching = useAppStore((s) => s.startMatching);
-  const aggregates = useAppStore((s) => s.aggregates);
-  const artistCount = useMemo(() => uniqueArtists(aggregates).length, [aggregates]);
+  const events = useAppStore((s) => s.events);
+  const artistCount = useMemo(() => uniqueArtists(events).length, [events]);
 
   return (
     <>
@@ -41,7 +41,7 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
             Genre tags and artist origins come from MusicBrainz, a public music encyclopedia. Enabling this
             sends each artist&apos;s name (only the name, never your plays, dates or the file itself) to
             musicbrainz.org, one request per artist at about one per second. Matches are cached on this
-            device. Until then, everything below stays uncategorized rather than guessed.
+            device. Until then, no country or genre is shown, and none is guessed.
           </p>
           {artistCount > 0 && (
             <p className="tj-note mt-2" data-testid="optin-estimate">
@@ -59,7 +59,7 @@ export function OptInGate({ what, plural = false }: { what: string; plural?: boo
       {matchState === 'matching' && (
         <p className="tj-note" role="status">
           Matching with MusicBrainz: {matchProgress.done} of {matchProgress.total} artists, paced at about one
-          request per second. Unmatched artists stay uncategorized.
+          request per second. Unmatched artists stay without a genre or country.
         </p>
       )}
       {matchState === 'error' && (

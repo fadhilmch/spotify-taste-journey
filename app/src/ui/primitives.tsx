@@ -44,7 +44,7 @@ export function Tab({
   ...rest
 }: ButtonProps & { on?: boolean }) {
   const cls = [
-    `text-left px-0 py-2.5 min-h-11 text-base cursor-pointer border-0 bg-transparent max-sm:px-2 max-sm:whitespace-nowrap ${TRANSITION}`,
+    `text-left px-0 py-2.5 min-h-11 text-base cursor-pointer border-0 bg-transparent max-sm:px-1.5 max-sm:text-sm max-sm:whitespace-nowrap ${TRANSITION}`,
     on
       ? 'text-ink font-extrabold underline decoration-signal decoration-2 underline-offset-8'
       : 'text-ink-2 font-semibold hover:text-ink',
@@ -123,7 +123,7 @@ export function Section({
       className={`flex flex-col gap-3 py-[18px] border-0 border-t-2 border-solid border-ink ${RISE}`}
       aria-labelledby={id}
     >
-      <div className="flex justify-between items-baseline gap-2.5">
+      <div className="flex flex-wrap justify-between items-baseline gap-x-2.5">
         <h3 id={id} className="m-0 text-xl font-extrabold tracking-[-.015em]">
           {title}
         </h3>
@@ -167,6 +167,8 @@ export function FileInput({
       multiple
       accept={accept}
       aria-label={label}
+      // The button that opens it takes the focus.
+      tabIndex={-1}
       className="absolute w-px h-px overflow-hidden [clip:rect(0_0_0_0)] whitespace-nowrap"
       onChange={(e) => {
         const files = e.target.files ? [...e.target.files] : [];

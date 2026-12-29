@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseStreamingHistory, parseStreamingHistoryMulti } from '../data/parseExport';
+import { parseStreamingHistoryMulti } from '../data/parseExport';
 
 const extended = [
   {
@@ -34,35 +34,43 @@ const extended = [
   },
 ];
 
-describe('parseStreamingHistory (extended)', () => {
-  it('aggregates by month/artist/track and skips non-music rows', () => {
-    const s = parseStreamingHistory(extended);
+describe('parseStreamingHistoryMulti (extended)', () => {
+  it('reads plays and skips non-music rows', () => {
+    const s = parseStreamingHistoryMulti([extended]);
     expect(s.format).toBe('extended');
     expect(s.eventCount).toBe(3);
     expect(s.skipped).toBe(2); // null track + zero ms
     expect(s.firstTs).toBe('2024-05-02T10:00:00Z');
     expect(s.lastTs).toBe('2024-06-01T09:00:00Z');
-    const a = s.aggregates.find((r) => r.track === 'A');
-    expect(a).toMatchObject({ month: '2024-05', artist: 'X', ms: 180000 });
+    expect(s.events.map((e) => [e.artist, e.track, e.ms])).toEqual([
+      ['X', 'A', 60000],
+      ['X', 'A', 120000],
+      ['Y', 'B', 60000],
+    ]);
   });
 });
 
-describe('parseStreamingHistory (legacy)', () => {
-  it('converts endTime to a month key', () => {
-    const s = parseStreamingHistory([
-      { endTime: '2019-03-04 21:05', msPlayed: 90000, trackName: 'T', artistName: 'Z' },
+describe('parseStreamingHistoryMulti (legacy)', () => {
+  it('reads endTime', () => {
+    const s = parseStreamingHistoryMulti([
+      [{ endTime: '2019-03-04 21:05', msPlayed: 90000, trackName: 'T', artistName: 'Z' }],
     ]);
     expect(s.format).toBe('legacy');
-    expect(s.aggregates[0]).toMatchObject({ month: '2019-03', artist: 'Z', track: 'T', ms: 90000 });
+    expect(s.events[0]).toMatchObject({ artist: 'Z', track: 'T', ms: 90000, reasonEnd: null });
   });
 });
 
-describe('parseStreamingHistory (invalid)', () => {
+describe('parseStreamingHistoryMulti (invalid)', () => {
+  it('skips rows with a broken clock', () => {
+    const at = (ts: string) => ({ ...extended[0], ts });
+    const s = parseStreamingHistoryMulti([[at('1970-01-01T00:00:12Z'), at('not a date'), extended[0]]]);
+    expect([s.eventCount, s.skipped]).toEqual([1, 2]);
+  });
   it('rejects non-array input', () => {
-    expect(() => parseStreamingHistory({ hello: 1 })).toThrow(/not a Spotify streaming-history/);
+    expect(() => parseStreamingHistoryMulti([{ hello: 1 }])).toThrow(/not a Spotify streaming-history/);
   });
   it('rejects files with no music plays', () => {
-    expect(() => parseStreamingHistory([{ foo: 'bar' }])).toThrow(/No music plays/);
+    expect(() => parseStreamingHistoryMulti([[{ foo: 'bar' }]])).toThrow(/No music plays/);
   });
 });
 
@@ -84,9 +92,6 @@ describe('parseStreamingHistoryMulti', () => {
     expect(s.duplicates).toBe(0);
     expect(s.firstTs).toBe('2022-07-01T10:00:00Z');
     expect(s.lastTs).toBe('2026-01-05T10:00:00Z');
-    // Same month + artist + track across files sums into one aggregate.
-    const a = s.aggregates.find((r) => r.track === 'A');
-    expect(a).toMatchObject({ month: '2024-03', artist: 'X', ms: 120000 });
   });
 
   it('removes exact duplicate rows from overlapping export files once', () => {

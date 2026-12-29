@@ -1,27 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { clockIn, tsMs, zoneList } from '../data/zone';
+import { localIn, tsMs, zoneList } from '../data/zone';
 
-describe('clockIn', () => {
-  it('reads hour and weekday in the zone', () => {
-    const t = Date.parse('2025-03-10T20:30:00Z'); // Monday
-    expect(clockIn('UTC')(t)).toMatchObject({ hour: 20, weekday: 0 });
-    expect(clockIn('Asia/Tokyo')(t)).toMatchObject({ hour: 5, weekday: 1 });
-    expect(clockIn('Asia/Kolkata')(t).hour).toBe(2); // half-hour offset
-    expect(clockIn('America/New_York')(t).hour).toBe(16);
+/** What a clock in the zone showed, as an ISO stamp without a zone. */
+const shown = (zone: string, utc: string) =>
+  new Date(localIn(zone)(Date.parse(utc))).toISOString().slice(0, 16);
+
+describe('localIn', () => {
+  it('reads the clock in the zone', () => {
+    const t = '2025-03-10T20:30:00Z';
+    expect(shown('UTC', t)).toBe('2025-03-10T20:30');
+    expect(shown('Asia/Tokyo', t)).toBe('2025-03-11T05:30');
+    expect(shown('Asia/Kolkata', t)).toBe('2025-03-11T02:00'); // half-hour offset
+    expect(shown('America/New_York', t)).toBe('2025-03-10T16:30');
   });
   it('is exact on the day the clocks change', () => {
-    const at = clockIn('Europe/Berlin'); // summer time starts 30 March 2025 at 01:00 UTC
-    expect(at(Date.parse('2025-03-30T00:59:00Z')).hour).toBe(1);
-    expect(at(Date.parse('2025-03-30T01:00:00Z')).hour).toBe(3);
-    expect(at(Date.parse('2025-10-26T00:59:00Z')).hour).toBe(2);
-    expect(at(Date.parse('2025-10-26T01:00:00Z')).hour).toBe(2);
-  });
-  it('gives plays either side of local midnight different days', () => {
-    const at = clockIn('Asia/Jakarta');
-    const before = at(Date.parse('2025-03-10T16:59:00Z'));
-    const after = at(Date.parse('2025-03-10T17:00:00Z'));
-    expect([before.hour, after.hour]).toEqual([23, 0]);
-    expect(after.day - before.day).toBe(1);
+    // Summer time starts on 30 March 2025 at 01:00 UTC and ends on 26 October.
+    expect(shown('Europe/Berlin', '2025-03-30T00:59:00Z')).toBe('2025-03-30T01:59');
+    expect(shown('Europe/Berlin', '2025-03-30T01:00:00Z')).toBe('2025-03-30T03:00');
+    expect(shown('Europe/Berlin', '2025-10-26T00:59:00Z')).toBe('2025-10-26T02:59');
+    expect(shown('Europe/Berlin', '2025-10-26T01:00:00Z')).toBe('2025-10-26T02:00');
   });
 });
 

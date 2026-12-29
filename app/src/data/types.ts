@@ -1,11 +1,3 @@
-export interface PlayAggregate {
-  /** Month key, YYYY-MM */
-  month: string;
-  artist: string;
-  track: string;
-  ms: number;
-}
-
 export type ExportFormat = 'extended' | 'legacy';
 
 /** One music play, kept from the extended export for the deeper stats. */
@@ -28,7 +20,6 @@ export interface PlayEvent {
 }
 
 export interface ParseSummary {
-  aggregates: PlayAggregate[];
   events: PlayEvent[];
   /** Valid music plays read from the file. */
   eventCount: number;
@@ -43,39 +34,6 @@ export interface ParseSummary {
   crossPackageDuplicates?: number;
   /** Set only by multi-file parsing: how many files were combined. */
   files?: number;
-}
-
-export interface MonthBucket {
-  key: string;
-  label: string;
-  short: string;
-  minutes: number;
-}
-
-export interface ArtistTotal {
-  name: string;
-  minutes: number;
-}
-export interface TrackTotal {
-  name: string;
-  artist: string;
-  minutes: number;
-}
-export interface Era {
-  artist: string;
-  from: string;
-  to: string;
-  minutes: number;
-}
-
-export interface GenreSlice {
-  group: string;
-  minutes: number;
-}
-export interface GenreMix {
-  slices: GenreSlice[];
-  uncategorized: number;
-  total: number;
 }
 
 export type GenreSource = 'musicbrainz' | 'demo';
@@ -100,4 +58,5 @@ export interface ArtistGenre {
   origin?: ArtistOrigin;
 }
 
-export type View = 'flow' | 'journey' | 'story' | 'map' | 'artists' | 'tracks' | 'share' | 'guide' | 'method';
+export type View =
+  'story' | 'explore' | 'ranks' | 'days' | 'repeats' | 'origins' | 'library' | 'share' | 'guide' | 'method';

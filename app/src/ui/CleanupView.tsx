@@ -9,7 +9,7 @@ import {
   type LeaveOut,
   type Suggestion,
 } from '../data/cleanup';
-import { fmtHours } from '../data/stats';
+import { fmtHours } from '../dots/facts';
 import { leftOutPlays, useAppStore } from '../state/store';
 import { Button, Checkbox, Section } from './primitives';
 

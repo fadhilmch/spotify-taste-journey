@@ -14,13 +14,13 @@ export function CollectionImport() {
   const error = useAppStore((s) => s.collectionError);
   const loadCollection = useAppStore((s) => s.loadCollection);
   const ref = React.useRef<HTMLInputElement>(null);
-  const aggregates = useAppStore((s) => s.aggregates);
+  const events = useAppStore((s) => s.events);
   const { inHistory, mapped } = React.useMemo(() => {
-    const names = new Set(aggregates.map((a) => a.artist));
+    const names = new Set(events.map((e) => e.artist));
     let m = 0;
     for (const n of names) if (origins[normalizeArtistName(n)]) m += 1;
     return { inHistory: names.size, mapped: m };
-  }, [aggregates, origins]);
+  }, [events, origins]);
 
   return (
     <Card id="tj-collection-h" title="Already collected your artists from MusicBrainz?">

@@ -1,4 +1,4 @@
-import { get as idbGet, set as idbSet } from 'idb-keyval';
+import { getMany as idbGetMany, set as idbSet } from 'idb-keyval';
 import { groupsForTags } from './genreGroups';
 import type { ArtistGenre } from './types';
 
@@ -26,12 +26,12 @@ const MAX_RETRIES = 3;
 let lastCall = 0;
 
 export interface CacheStore {
-  get(key: string): Promise<unknown>;
+  getMany(keys: string[]): Promise<unknown[]>;
   set(key: string, value: unknown): Promise<unknown>;
 }
 
 const idbCache: CacheStore = {
-  get: (k) => idbGet(k),
+  getMany: (keys) => idbGetMany(keys),
   set: (k, v) => idbSet(k, v),
 };
 
@@ -96,8 +96,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export interface MatcherOptions {
   cache?: CacheStore;
   fetcher?: typeof fetch;
-  /** Called after every artist; `match` is null when nothing was accepted. */
-  onProgress?: (done: number, total: number, name: string, match: ArtistGenre | null) => void;
+  /** Called once for everything the cache holds, then after every looked-up artist, with the new matches. */
+  onProgress?: (done: number, total: number, found: Record<string, ArtistGenre>) => void;
   signal?: AbortSignal;
   /** Override for tests. */
   rateMs?: number;
@@ -114,17 +114,31 @@ export async function matchArtists(
   const rateMs = opts.rateMs ?? RATE_MS;
   const sleepFn = opts.sleepFn ?? sleep;
   const out: Record<string, ArtistGenre> = {};
-  let done = 0;
+  const keyOf = (name: string) => `mb-artist-v3:${normalizeArtistName(name)}`;
+  let stored: unknown[] = [];
+  try {
+    stored = await cache.getMany(names.map(keyOf));
+  } catch {
+    /* cache read failure is not fatal */
+  }
+  if (opts.signal?.aborted) return out;
+  /** Everything known so far. Two spellings can share a key, and the second needs no request. */
+  const known = new Map<string, CachedEntry>();
+  names.forEach((name, i) => stored[i] && known.set(keyOf(name), stored[i] as CachedEntry));
 
+  const waiting: string[] = [];
   for (const name of names) {
+    const entry = known.get(keyOf(name));
+    if (!entry) waiting.push(name);
+    else if (entry.genre) out[name] = entry.genre;
+  }
+  let done = names.length - waiting.length;
+  if (done > 0) opts.onProgress?.(done, names.length, { ...out });
+
+  for (const name of waiting) {
     if (opts.signal?.aborted) break;
-    const key = `mb-artist-v3:${normalizeArtistName(name)}`;
-    let entry: CachedEntry | undefined;
-    try {
-      entry = (await cache.get(key)) as CachedEntry | undefined;
-    } catch {
-      /* cache read failure is not fatal */
-    }
+    const key = keyOf(name);
+    let entry = known.get(key);
     if (!entry) {
       let genre: ArtistGenre | null = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
@@ -146,6 +160,7 @@ export async function matchArtists(
         }
       }
       entry = { genre };
+      known.set(key, entry);
       try {
         await cache.set(key, entry);
       } catch {
@@ -154,7 +169,7 @@ export async function matchArtists(
     }
     if (entry.genre) out[name] = entry.genre;
     done += 1;
-    opts.onProgress?.(done, names.length, name, entry.genre);
+    opts.onProgress?.(done, names.length, entry.genre ? { [name]: entry.genre } : {});
   }
   return out;
 }

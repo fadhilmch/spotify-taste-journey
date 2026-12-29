@@ -1,7 +1,8 @@
-import type { ExportFormat, ParseSummary, PlayAggregate, PlayEvent } from './types';
+import type { ExportFormat, ParseSummary, PlayEvent } from './types';
+import { tsMs } from './zone';
 
 /**
- * Parses Spotify account-data exports into month/artist/track aggregates.
+ * Parses Spotify account-data exports into plays.
  *
  * Supported shapes:
  * - Extended streaming history (Streaming_History_Audio_*.json):
@@ -45,19 +46,6 @@ function detectFormat(row: unknown): ExportFormat | null {
   if (typeof row.ts === 'string' && typeof row.ms_played === 'number') return 'extended';
   if (typeof row.endTime === 'string' && typeof row.msPlayed === 'number') return 'legacy';
   return null;
-}
-
-/** "2019-03-04 21:05" -> "2019-03" ; ISO strings slice to the same key. */
-function monthKey(ts: string): string | null {
-  const key = ts.slice(0, 7);
-  return /^\d{4}-\d{2}$/.test(key) ? key : null;
-}
-
-export function parseStreamingHistory(json: unknown): ParseSummary {
-  if (!Array.isArray(json)) {
-    throw new Error('This file is not a Spotify streaming-history export (expected a JSON array).');
-  }
-  return parseRows(json);
 }
 
 /**
@@ -175,24 +163,23 @@ export function parseStreamingHistoryMulti(jsonArrays: unknown[]): ParseSummary 
   return summary;
 }
 
-/** Everything counted from the plays themselves, so an import and a cleaned-up import add up the same way. */
-export function foldEvents(
-  events: PlayEvent[],
-): Pick<ParseSummary, 'aggregates' | 'eventCount' | 'firstTs' | 'lastTs'> {
+/** First and last timestamp. */
+export function spanOf(events: PlayEvent[]): Pick<ParseSummary, 'firstTs' | 'lastTs'> {
   let firstTs: string | null = null;
   let lastTs: string | null = null;
-  const acc = new Map<string, PlayAggregate>();
-  for (const { ts, artist, track, ms } of events) {
+  for (const { ts } of events) {
     if (firstTs === null || ts < firstTs) firstTs = ts;
     if (lastTs === null || ts > lastTs) lastTs = ts;
-    const month = ts.slice(0, 7);
-    const key = `${month}${artist}${track}`;
-    const cur = acc.get(key);
-    if (cur) cur.ms += ms;
-    else acc.set(key, { month, artist, track, ms });
   }
-  return { aggregates: [...acc.values()], eventCount: events.length, firstTs, lastTs };
+  return { firstTs, lastTs };
 }
+
+/** Every artist once, by name. */
+export const uniqueArtists = (events: PlayEvent[]): string[] =>
+  [...new Set(events.map((e) => e.artist))].sort((a, b) => a.localeCompare(b));
+
+/** Spotify opened in 2008. Some offline plays carry a broken clock, such as 1970. */
+const EARLIEST = Date.UTC(2006, 0, 1);
 
 function parseRows(json: unknown[]): ParseSummary {
   let format: ExportFormat | null = null;
@@ -246,7 +233,7 @@ function parseRows(json: unknown[]): ParseSummary {
       skipped += 1;
       continue;
     }
-    if (monthKey(ts) === null || !(ms > 0)) {
+    if (!(tsMs(ts) >= EARLIEST) || !(ms > 0)) {
       skipped += 1;
       continue;
     }
@@ -273,8 +260,9 @@ function parseRows(json: unknown[]): ParseSummary {
     );
   }
   return {
-    ...foldEvents(events),
     events,
+    eventCount: events.length,
+    ...spanOf(events),
     skipped,
     format: formatMixed ? null : format,
   };

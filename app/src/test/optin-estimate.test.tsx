@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { OptInGate, estimateLookup } from '../ui/OptIn';
 import { useAppStore } from '../state/store';
-import type { PlayAggregate } from '../data/types';
+import { event } from './histories';
 
 describe('OptInGate estimate', () => {
   it('rounds the pacing to a readable duration', () => {
@@ -13,8 +13,8 @@ describe('OptInGate estimate', () => {
 
   it('shows the artist count and time for the loaded library', () => {
     useAppStore.getState().reset();
-    const aggregates = Array.from({ length: 3600 }, (_, i) => ({ artist: `Artist ${i}` }) as PlayAggregate);
-    useAppStore.setState({ aggregates, matchState: 'idle' });
+    const events = Array.from({ length: 3600 }, (_, i) => event('2024-01-01T10:00:00Z', `Artist ${i}`));
+    useAppStore.setState({ events, matchState: 'idle' });
     render(<OptInGate what="Genres" plural />);
     const note = screen.getByTestId('optin-estimate');
     expect(note.textContent).toContain('About 3,600 artists');

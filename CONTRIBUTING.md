@@ -47,7 +47,7 @@ conventions in [app/README.md](app/README.md#styling-conventions).
   [app/README.md](app/README.md#genres-and-origins-musicbrainz-opt-in) shows how the
   existing one works.
 - **Do not guess.** Demo data stays labeled as demo. Artists without a match stay
-  uncategorized.
+  without a country or genre.
 - **Notebooks stay as written.** The 2019 notebooks are an archive, so please do not
   reformat them. If you get them running again, you can help by pinning versions in
   `requirements-notebooks.txt`.

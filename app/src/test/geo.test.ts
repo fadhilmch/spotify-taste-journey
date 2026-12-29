@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { countryForAlpha2, countryName, worldShapes } from '../data/geo';
-import { DEMO_GENRES, buildDemoAggregates } from '../data/demoData';
+import { DEMO_GENRES, buildDemoEvents } from '../data/demoData';
 import { lookupArtistGenre } from '../data/genreService';
 
 describe('world geo', () => {
@@ -33,8 +33,7 @@ describe('artist origins', () => {
     expect(DEMO_GENRES['Senja Radio'].origin?.country).toBe('ID');
     expect(DEMO_GENRES['June Harbor'].origin?.country).toBe('SE');
     expect(DEMO_GENRES['Lost Cartographer']).toBeUndefined();
-    const aggs = buildDemoAggregates();
-    expect(aggs.some((a) => a.artist === 'Lost Cartographer')).toBe(true);
+    expect(buildDemoEvents().some((a) => a.artist === 'Lost Cartographer')).toBe(true);
     const countries = new Set(Object.values(DEMO_GENRES).map((g) => g.origin?.country));
     expect(countries.size).toBeGreaterThanOrEqual(8);
   });
@@ -75,44 +74,5 @@ describe('artist origins', () => {
     const hit = await lookupArtistGenre('Mystery Act', fetcher);
     expect(hit?.groups).toContain('Rock');
     expect(hit?.origin?.country).toBeNull();
-  });
-});
-
-describe('streamArea', () => {
-  it('stacks rows into cumulative layers and produces closed paths', async () => {
-    const { stackRows, layerPath } = await import('../lib/streamArea');
-    const layers = stackRows(
-      [
-        { a: 0.5, b: 0.25 },
-        { a: 0.2, b: 0.6 },
-      ],
-      ['a', 'b'],
-    );
-    expect(layers[0].points).toEqual([
-      [0, 0.5],
-      [0, 0.2],
-    ]);
-    expect(layers[1].points).toEqual([
-      [0.5, 0.75],
-      [0.2, 0.8],
-    ]);
-    const d = layerPath(layers[0].points, [0, 100], 200);
-    expect(d.startsWith('M')).toBe(true);
-    expect(d.endsWith('Z')).toBe(true);
-    expect(d).toContain('C'); // smoothed
-  });
-
-  it('monotone curve passes through the data points', async () => {
-    const { layerPath } = await import('../lib/streamArea');
-    const d = layerPath(
-      [
-        [0, 0.5],
-        [0, 0.5],
-      ],
-      [0, 100],
-      100,
-    );
-    expect(d).toContain('0.00,50.00');
-    expect(d).toContain('100.00,50.00');
   });
 });

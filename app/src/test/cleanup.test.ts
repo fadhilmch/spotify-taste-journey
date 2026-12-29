@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanupKey, keptPlays, reviewPlays, tallyLeaveOut } from '../data/cleanup';
 import { matchArtists } from '../data/genreService';
-import { parseStreamingHistory } from '../data/parseExport';
+import { parseStreamingHistoryMulti } from '../data/parseExport';
 import type { ParseSummary, PlayEvent } from '../data/types';
 import { leftOutPlays, useAppStore } from '../state/store';
 
@@ -17,7 +17,7 @@ const row = (ts: string, artist: string, track: string, album = 'Album', ms = 60
   master_metadata_album_artist_name: artist,
   master_metadata_album_album_name: album,
 });
-const read = (rows: unknown[]) => parseStreamingHistory(rows);
+const read = (rows: unknown[]) => parseStreamingHistoryMulti([rows]);
 const suggest = (artist: string, track = 'Song', album = 'Album') =>
   reviewPlays(read([row('2024-01-01T10:00:00Z', artist, track, album)]).events).suggestions;
 
@@ -45,26 +45,26 @@ describe('cleanup suggestions', () => {
   });
 
   it.each([
-    ['Justin Bieber', 'Baby'],
-    ['Britney Spears', '...Baby One More Time'],
+    ['Someone', 'Baby'],
+    ['Someone', '...Baby One More Time'],
     ['Lil Baby', 'Freestyle'],
     ['Sleep Token', 'Take Me Back to Eden'],
     ['Sleep', 'Dopesmoker'],
     ['Sleeping With Sirens', "If You Can't Hang"],
     ['Broods', 'Sleep Baby Sleep'],
-    ['lullaboy', 'someone like you'],
+    ['lullabird', 'someone like you'],
     ['The Cure', 'Lullaby'],
     ['Lullaby for the Working Class', 'Honey, Drop the Knife'],
-    ['The Weeknd', 'Blinding Lights'],
+    ['Someone', 'Blinding Lights'],
     ['Cold War Kids', 'First'],
     ['MGMT', 'Kids'],
     ['KIDS SEE GHOSTS', 'Reborn'],
     ['Slick Rick', "Children's Story"],
-    ['Clean Bandit', 'Rockabye'],
-    ['Disclosure', 'White Noise'],
-    ['Yann Tiersen', "Comptine d'un autre été, l'après-midi"],
+    ['Someone', 'Rockabye'],
+    ['Someone', 'White Noise'],
+    ['Someone', "Comptine d'un autre été, l'après-midi"],
     ['Buddy Guy', 'Mary Had a Little Lamb'],
-    ['Fergie', 'London Bridge'],
+    ['Someone', 'London Bridge'],
     ['Someone', 'Brain Soundsystem'],
     ['子守', '赤ちゃん'],
   ])('leaves %s / %s alone', (artist, track) => {
@@ -118,14 +118,11 @@ const importRows = async () => {
   await useAppStore.getState().loadFile({ name: 'a.json', text: async () => '[]' } as File);
   return useAppStore.getState();
 };
-const totals = (list: Array<{ ms: number }>) => list.reduce((s, x) => s + x.ms, 0);
 const expectConsistent = () => {
-  const { aggregates, events, parseInfo } = useAppStore.getState();
-  expect(totals(aggregates)).toBe(totals(events));
+  const { events, parseInfo } = useAppStore.getState();
   expect(parseInfo!.eventCount).toBe(events.length);
   const ts = events.map((e: PlayEvent) => e.ts).sort();
   expect([parseInfo!.firstTs, parseInfo!.lastTs]).toEqual([ts[0], ts[ts.length - 1]]);
-  expect(new Set(aggregates.map((a) => a.artist))).toEqual(new Set(events.map((e) => e.artist)));
 };
 
 describe('leaving plays out of an import', () => {
@@ -136,7 +133,6 @@ describe('leaving plays out of an import', () => {
     vi.stubGlobal('Worker', FakeWorker);
     vi.mocked(matchArtists).mockReset().mockResolvedValue({});
     useAppStore.getState().reset();
-    useAppStore.setState({ artistChapter: null, shareFocus: null });
     summary = read([
       row('2023-01-01T10:00:00Z', 'Kids Songs Crew', 'Hop', 'Album', 90_000),
       row('2023-06-01T10:00:00Z', 'Singer', 'One'),
@@ -173,7 +169,6 @@ describe('leaving plays out of an import', () => {
     before.applyLeaveOut(new Set());
     const back = useAppStore.getState();
     expect(back.events).toEqual(before.events);
-    expect(back.aggregates).toEqual(before.aggregates);
     expect(back.parseInfo).toEqual(before.parseInfo);
   });
 
@@ -184,14 +179,14 @@ describe('leaving plays out of an import', () => {
     expect(useAppStore.getState().leaveOut.size).toBe(0);
   });
 
-  it('drops a month and a focus that are no longer there, and keeps the ones that are', async () => {
+  it('drops a lit artist that is no longer there, and keeps one that is', async () => {
     const s = await importRows();
-    useAppStore.setState({ month: '2024-03', artistChapter: 'Kids Songs Crew', shareFocus: 'Singer' });
+    s.setLook({ artist: 'Kids Songs Crew', arrangement: 'week' });
     s.applyLeaveOut(kids);
-    expect(useAppStore.getState()).toMatchObject({ month: null, artistChapter: null, shareFocus: 'Singer' });
-    useAppStore.setState({ month: '2023-07' });
+    expect(useAppStore.getState().look).toMatchObject({ artist: null, arrangement: 'week' });
+    s.setLook({ artist: 'Singer' });
     s.applyLeaveOut(new Set());
-    expect(useAppStore.getState().month).toBe('2023-07');
+    expect(useAppStore.getState().look.artist).toBe('Singer');
   });
 
   it('is cleared by a new import, the demo and a reset', async () => {
@@ -227,7 +222,7 @@ describe('leaving plays out of an import', () => {
   it('restarts a running lookup with the new names', async () => {
     const s = await importRows();
     vi.mocked(matchArtists).mockImplementationOnce(async (_names, opts) => {
-      opts!.onProgress!(1, 3, 'Singer', genre);
+      opts!.onProgress!(1, 3, { Singer: genre });
       return new Promise(() => {});
     });
     void s.startMatching();

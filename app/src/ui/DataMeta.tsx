@@ -14,13 +14,16 @@ export function DataMeta() {
   const setView = useAppStore((s) => s.setView);
   const fullImport = useAppStore((s) => s.fullImport);
   const leftOut = useAppStore(leftOutPlays);
+  const zone = useAppStore((s) => s.zone);
   const setCleaning = useAppStore((s) => s.setCleaning);
+  // The story comes first, so it asks; the other pages only keep the way back.
+  const asks = useAppStore((s) => s.view === 'story');
   if (!parseInfo) return null;
 
   const summary = [
     `${parseInfo.eventCount.toLocaleString()} plays`,
     parseInfo.firstTs && parseInfo.lastTs
-      ? `${coverageLabel(parseInfo.firstTs)} to ${coverageLabel(parseInfo.lastTs)}`
+      ? [...new Set([parseInfo.firstTs, parseInfo.lastTs].map((ts) => coverageLabel(ts, zone)))].join(' to ')
       : null,
     'read in this tab, never uploaded',
   ]
@@ -63,9 +66,10 @@ export function DataMeta() {
             {leftOut > 0
               ? `${leftOutText(leftOut)}, so every page counts the other ${parseInfo.eventCount.toLocaleString()}. `
               : ''}
-            Parsed in this browser tab and never uploaded. Only listening fields are read: time, track,
-            artist, album, milliseconds played, how a play started and ended, skipped, shuffle, offline and
-            platform. Anything else in the export is ignored.
+            Months are read in {zone.replace(/_/g, ' ')} time, like every other page. Parsed in this browser
+            tab and never uploaded. Only listening fields are read: time, track, artist, album, milliseconds
+            played, how a play started and ended, skipped, shuffle, offline and platform. Anything else in the
+            export is ignored.
           </p>
           <p>
             <button type="button" className="tj-linkbtn" onClick={() => setView('method')}>
@@ -92,14 +96,16 @@ export function DataMeta() {
       </details>
       {fullImport && (
         <p className="tj-note">
-          <span id="tj-leaveout-h">
-            {leftOut > 0 ? `${leftOutText(leftOut)}.` : "Children's songs or sleep sounds in here?"}
-          </span>{' '}
+          {(leftOut > 0 || asks) && (
+            <span id="tj-leaveout-h">
+              {leftOut > 0 ? `${leftOutText(leftOut)}.` : "Children's songs or sleep sounds in here?"}{' '}
+            </span>
+          )}
           <button
             type="button"
             id="tj-leaveout-open"
             className="tj-guidelink"
-            aria-describedby="tj-leaveout-h"
+            aria-describedby={leftOut > 0 || asks ? 'tj-leaveout-h' : undefined}
             onClick={() => setCleaning(true)}
           >
             {leftOut > 0 ? 'Change or restore' : 'Leave some plays out'}

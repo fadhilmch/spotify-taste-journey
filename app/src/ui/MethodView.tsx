@@ -1,4 +1,7 @@
 import { leftOutText } from '../data/cleanup';
+import { AWAY_DAYS, NEW_DAYS, SPELL_HOURS, num, pct } from '../dots/facts';
+import { REPEAT_DAYS } from '../data/repeats';
+import { RULES } from '../story/chapters';
 import { leftOutPlays, useAppStore } from '../state/store';
 import { Card } from './primitives';
 
@@ -48,62 +51,88 @@ export function MethodView() {
             ['Durations', 'Milliseconds played divided by 3,600,000.'],
             [
               'Time zone',
-              'An export stores UTC and does not say where you were. Hours, weekdays and active days are read in one zone, the same for every year: your browser zone unless you pick another on the Habits page or in the Hours chapter.',
-            ],
-            [
-              'Hours by year',
-              'Each year is its own row, as shares of that year. Years are not averaged into one day, because a pattern that shifts between years would turn the average into an artifact. Years with under 100 plays are left out.',
+              'An export stores UTC and does not say where you were. Every hour, day, month and year is read in one zone: your browser zone, unless you pick another in Explore or Single days.',
             ],
             [
               'Quiet hours',
-              'The six hours in a row with the least listening, if they hold at most 15% of the year (even listening would give 25%). They count as moved when two years are 3 or more hours apart. A busiest hour is named only when they did not move.',
+              'The five hours in a row with the fewest plays, for each full quarter of a year. The story tells about them when at least 4 quarters in a row start within 3 hours of each other and the five hours hold at most 10% of the plays.',
             ],
-            ['Months and years', 'Calendar months in UTC, as the export stores them.'],
             [
-              'Ranges',
-              'Ranges are whole calendar months. "Last month" is the last calendar month in your history, not the last 30 days.',
+              'Periods',
+              'Whole calendar months. "Last month" is the last month in your history, not the last 30 days.',
             ],
             [
               'Partial years',
-              'A first or last year that does not cover 12 months is compared per month and marked *.',
+              'A year is full when your history covers it from January to December. Only full years are compared in the story, and the rankings name the months of the others.',
+            ],
+            [
+              'Broken clocks',
+              'Plays with a date before 2006 are skipped. Offline devices sometimes report 1970.',
             ],
           ]}
         />
       </Card>
 
       <Card id="tj-m-story-h" title="Story chapters">
+        <p className="tj-note">A chapter appears only when your plays can carry it.</p>
         <Rules
           items={[
-            ['Chapter', 'A run of years with the same most-played artist.'],
             [
-              'Title wording',
-              'Set by the numbers. 25% or more of the run\'s hours is "takes over". "Climbs" means at least three times the hours of the year before, both full years. "Arrives" means first played that year. "Just ahead" means under 25% more hours than second place. Otherwise it is "leads", with the share.',
+              'Busiest hour',
+              `At least ${num(RULES.weekPlays)} plays over ${RULES.weekDays / 7} weeks. It is left out when your quiet hours move around the clock, because an average week would then mislead.`,
+            ],
+            ['Biggest month', `At least ${RULES.peakMonths} months. The month with the most plays.`],
+            [
+              'Artist season',
+              `One stretch of months, each with ${SPELL_HOURS} hours or more of the artist. It needs ${RULES.seasonHours} hours and ${pct(RULES.seasonShare)} of all your time with that artist.`,
             ],
             [
-              'Quiet year',
-              'The full year with the fewest hours per month, if it is at most 75% of the median full year and its top artist has under 5% of its hours. Needs at least 3 full years.',
+              'Return',
+              `Two such stretches of ${RULES.returnHours} hours or more, the smaller at least ${pct(RULES.returnShare)} of the larger, with ${RULES.returnGap} months or more between them.`,
+            ],
+            ['One track', `At least ${RULES.repeatPlays} plays within any ${REPEAT_DAYS} days in a row.`],
+            [
+              'Lifelines',
+              `More than ${RULES.lifelineMonths} months of history and at least ${RULES.lifelineArtists} artists with more than one play.`,
+            ],
+            [
+              'Forward button',
+              `At least ${pct(RULES.endingShare)} of your plays record how they ended. The older account export does not.`,
+            ],
+            [
+              'Fullest and quietest year',
+              `At least two full years, and the fullest has ${pct(RULES.yearRatio - 1)} more hours or above.`,
+            ],
+            [
+              'Countries',
+              `At least ${RULES.countries} countries, known for ${pct(RULES.placedShare)} of your plays or more.`,
             ],
           ]}
         />
       </Card>
 
-      <Card id="tj-m-habits-h" title="Habits">
+      <Card id="tj-m-views-h" title="Views">
         <Rules
           items={[
             [
               'Forward',
-              "A play whose recorded ending is the forward button (reason_end fwdbtn). Spotify's own skipped flag is not used: in some years it is never true while forward endings are recorded.",
+              "A play whose recorded ending is the forward button (reason_end fwdbtn). Its share counts only plays with a recorded ending. Spotify's own skipped flag is not used: in some years it is never true while forward endings are recorded.",
             ],
-            ['Sessions', 'A new session starts after 30 minutes without a play.'],
-            ['Loop', 'The same track 5 or more times in a row, each starting within 30 minutes of the last.'],
             [
-              'River',
-              "Each year's two most played artists. Months are smoothed across their neighbours, so band widths show the shape, not exact months.",
+              'New and returning',
+              `An artist counts as new for ${NEW_DAYS} days after the first play, and as back when ${AWAY_DAYS} days or more passed without one.`,
             ],
-            ['Left behind', 'At least 2 hours in total and no plays for 12 months or more.'],
             [
-              'Discovery',
-              'The first month an artist appears in your history. The story looks for a record month only after the first 12, because nearly everyone is new while a history begins.',
+              'Lifelines',
+              'The most played artists that fit on the screen. A row gets thicker with the square root of its plays, so a single play still shows.',
+            ],
+            [
+              'Sessions',
+              'A new session starts after 30 minutes without a play. A play belongs to the day it ended on.',
+            ],
+            [
+              'Rankings',
+              'By hours in each year, or in each quarter or month when there are fewer than three years.',
             ],
           ]}
         />
@@ -121,7 +150,7 @@ export function MethodView() {
           </li>
           <li>Country is the artist country MusicBrainz records. It is never where you listened.</li>
           <li>Genre groups are broad buckets built from community tags.</li>
-          <li>Artists without a confident match stay Uncategorized. Nothing is guessed.</li>
+          <li>Artists without a confident match have no known genre or country. Nothing is guessed.</li>
           <li>Licences: country and area data is CC0. Tags are CC BY-NC-SA 3.0.</li>
         </ul>
       </Card>
