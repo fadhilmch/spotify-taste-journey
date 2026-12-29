@@ -2,173 +2,161 @@
 
 A static site with two screens:
 
-- **The exhibition** (`/`, the default) - an authored story drawn from one listening history.
-  Code: `src/exhibit/`.
-- **The tool** (`/#tool`) - the same kind of reading for your own Spotify export, or for a demo.
-  Code: `src/Tool.tsx`, `src/ui/`, `src/data/`.
+- The exhibition (`/`, the default): a story drawn from one listening history. The code is in
+  `src/exhibit/`.
+- The tool (`/#tool`): explore your own Spotify export, or a demo. The code is in `src/Tool.tsx`,
+  `src/ui/` and `src/data/`.
 
-`src/App.tsx` picks the screen from the URL hash and loads only that one, so both can be linked and
-the browser's back button works.
+`src/App.tsx` picks the screen from the URL hash and loads only that one. Both can be linked, and the
+browser's back button works.
 
-The tool has two data sources, always clearly labeled:
+## The exhibition
 
-- **Demo data** - invented artists and plays in the shape of a real export. Every demo page says so.
-- **Your export** - the ZIP, or the `Streaming_History_Audio*.json` files, from Spotify's account data
-  export (Privacy page, then Download your data). Files are read **locally in your browser** and are
-  never uploaded. There is no server and no tracking.
+One dot is one play. The dots are WebGL2 points, and the axes and labels are SVG.
 
-## What the tool shows
+| File in `src/exhibit/` | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `Exhibit.tsx`          | The page: header, scrolling story and method notes                  |
+| `Stage.tsx`            | The chart area, with pointing at dots                               |
+| `ArtistSearch.tsx`     | The "Find an artist" field                                          |
+| `captions.ts`          | All the text. Edit the sentences here; numbers come from `facts.ts` |
+| `facts.ts`             | The numbers, computed from the plays                                |
+| `layouts.ts`           | Where each dot goes in each chapter                                 |
+| `renderer.ts`          | Draws the dots                                                      |
+| `plays.ts`             | Loads the dataset                                                   |
 
-- **Story** - one scroll through the history in three acts: who you were, how you listen, where it
-  comes from. A sticky chart changes from chapter to chapter. Titles are built from the data (who took
-  over, who climbed from how much to how much, who was first heard that year) and never give a reason.
-  Partial first and last years are compared per month and marked `*`. "Play story" scrolls for you;
-  motion stops when the system asks for reduced motion.
-- **Explore** - three pages:
-  - **Month by month** - hours per month, a month picker with the top artists of that month, and
-    artist eras (who led each stretch).
-  - **Habits** - hours of the day as a year by hour heatmap, weekdays, discoveries, skips and sessions.
-    Always covers the full history.
-  - **Origins and genres** - a world map with one pin per origin country (where artists are from,
-    never where you listened), and the genre mix over time. Rendered offline from the bundled
-    Natural Earth 110m dataset. Origins and genres come from MusicBrainz after an explicit opt-in;
-    origins can also come from a collection file you made yourself
-    (see `docs/musicbrainz-collection.md`). Artists without a confident match stay **Uncategorized**
-    or are listed as having no origin on record.
-- **Library** - ranked artists and tracks, with one panel per artist.
-- **Share** - a PNG card drawn on your device. You pick what it shows; nothing is posted for you.
-- **About** - how to get your export, and every counting rule in one place.
+The dataset is `public/exhibit/plays.bin` and `meta.json`: the time, duration and artist of each play.
+`npm run build:exhibit-data` rebuilds both from `../data/streaming-history/`.
 
-Durations are shown in hours everywhere, so a list never mixes units.
+## The tool
+
+It opens with two choices, a demo or your export:
+
+- Demo: invented artists and plays in the shape of a real export, always labeled as demo data.
+- Your export: the ZIP from Spotify, or its streaming history JSON files. The files are read in your
+  browser and never uploaded. There is no server and no tracking.
+
+The sections are:
+
+- Story: one scroll through the history in three acts (who you were, how you listen, where it comes
+  from). Titles are built from the data and never give a reason. "Play story" scrolls for you.
+- Explore: three pages.
+  - Month by month: hours per month, the top artists of a month, and who led each stretch.
+  - Habits: hours of the day per year, weekdays, discoveries, skips and sessions. It always covers the
+    full history.
+  - Origins and genres: a world map of artist countries and the genre mix over time.
+- Library: ranked artists and tracks, with details per artist.
+- Share: a PNG card drawn on your device. You pick what it shows.
+- About: how to get your export, and every counting rule in one place.
 
 ### Time zones
 
-An export stores UTC and no time zone. Hours, weekdays and active days are read in one zone for all
-years: the browser's, unless the reader picks another. `src/data/zone.ts` does the conversion and the
-charts name the zone. Because the daily pattern can shift between years, hours are never averaged into
-one clock: each year is its own row, and a busiest hour is named only when the quiet hours hold still.
-Months and years are UTC calendar months, as the export stores them.
+An export stores UTC and no time zone. The tool reads hours, weekdays and active days in one zone for
+all years: the browser's, unless you pick another. Each year is its own row, so hours are never
+averaged into one clock. Months and years are UTC calendar months. The conversion is in
+`src/data/zone.ts`. The exhibition always uses UTC.
 
-## Stack and why
+## Privacy
 
-- **Vite + React 18 + TypeScript** - fast dev loop, typed data model end to end, self-contained
-  production build, split by screen. The app is a static site: no backend, no build-time
-  secrets.
-- **zustand** - one small store for source/filter state; no boilerplate.
-- **Web Worker** (`src/workers/parseWorker.ts`) - parsing multi-year exports can be tens of
-  MB of JSON; it runs off the main thread so the UI stays responsive, with visible
-  loading/error/empty states.
-- **Tailwind CSS v4** (`@tailwindcss/vite`) - utility styling for the shared UI
-  primitives; design tokens live in one `@theme` block (see Styling conventions below).
-- **Plus Jakarta Sans Variable** - embedded as a base64 data URL in `src/fonts.css` (OFL
-  license); `@fontsource` is not a dependency. No Google Fonts request, so fonts work offline
-  and leak nothing.
-- **Vitest + Testing Library** - unit tests for parsing, stats, genre grouping and the genre
-  service, plus component smoke tests for the app shell.
-- Charts are a mix of flex-div bars and hand-built SVG: `d3-shape` for the stream areas,
-  `d3-geo` + `topojson-client` (with `world-atlas`) for the map, and a custom SVG river. These
-  are devDependencies, bundled at build time.
+The tool reads only these fields: time, track, artist, album, milliseconds played, how a play started
+and ended, skipped, shuffle, offline and platform. Other fields, such as IP address, are ignored. The
+history stays in memory and is gone when you close the tab. If you turn on the lookup below, its results,
+with the artist names, stay in the browser's storage.
 
-## Genre metadata: MusicBrainz (opt-in)
+The only request to another service is the MusicBrainz lookup below, and only after you turn it on.
 
-Nothing is sent anywhere until you explicitly enable the lookup (a button on the Origins and genres
-page, shown for exports only). When enabled, the only data that leaves the device is each
-artist's _name_ as a search query (`GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=1`)
+## Genres and origins: MusicBrainz (opt-in)
 
-- never plays, timestamps, track titles, or the file itself. Demo mode is fully offline and
-  never calls MusicBrainz.
+For an export, genres and artist countries come from the [MusicBrainz](https://musicbrainz.org) API.
+Nothing is sent until you select "Enable MusicBrainz lookup" on the Origins and genres page. Then the
+browser sends each artist's name, and nothing else from your history:
 
-Artist genre tags come from the [MusicBrainz](https://musicbrainz.org) API (`ws/2/artist`),
-queried directly from the browser (CORS is open). Constraints we honor:
+```
+GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=5
+```
 
-- **Rate limiting** - about 1 request/second per IP; the app fetches tags lazily, per
-  artist, and caches results.
-- **License** - the two datasets we touch are licensed differently
-  ([MusicBrainz Database](https://musicbrainz.org/doc/MusicBrainz_Database)). Artist
-  _origin_ (area / country) is **core data under CC0** (public domain). Artist _genre
-  tags_ are **supplementary data under CC BY-NC-SA 3.0** - non-commercial, share-alike:
-  fine for a personal/portfolio tool with attribution, but it constrains commercial
-  reuse and relicensing of derived data. MusicBrainz is credited in the UI next to
-  genre figures.
-- Tags are community metadata; coverage gaps are shown, not filled with guesses.
+- Matching: a result is accepted only if it scores 100, its name or an alias equals the artist name, and
+  no other result also scores 100. Case, spacing and curly apostrophes are ignored. This is a name match,
+  so an artist with the same name can still be wrong.
+- No match: the artist stays Uncategorized and off the map. An artist with a country but no usable
+  genre tags keeps the country.
+- Pace: about one request per second, the MusicBrainz limit. Results appear while the lookup runs. They
+  are cached in IndexedDB, misses included, so a second visit does not ask again.
+- Large library: collect the data outside the browser with a script, then load the file on the same
+  page. See [docs/musicbrainz-collection.md](../docs/musicbrainz-collection.md). Only countries are used
+  from that file.
+- Licence: countries are [core data under CC0](https://musicbrainz.org/doc/MusicBrainz_Database). Genre
+  tags are CC BY-NC-SA 3.0, so they need credit and cannot be used commercially. The app credits
+  MusicBrainz next to the genre figures.
 
-## Deliberately not included (and why)
+## Deliberately not included
 
-- **Spotify login / Web API** - Spotify deprecated Audio Features, Audio Analysis,
-  Recommendations and the artist `genres` field for newly created and development-mode
-  apps (Nov 27, 2024), removed bulk catalog endpoints (Feb 2026), and there is **no
-  listening-history endpoint at all** - the account data export is the only complete
-  timeline. Development mode is capped at 5 authorized users total with a Premium owner,
-  so login cannot serve a public tool. An optional display-only login may come later; it
-  is intentionally out of scope now.
-- **iTunes Search API fallback** - possible coverage filler, but Apple ties it to affiliate
-  / promo-content terms and ~20 calls/min; excluded until that use is explicitly cleared.
-- **Audio analysis / ML on Spotify content** - prohibited by Spotify policy.
-- **Server upload of the export** - privacy is the feature: everything stays on-device.
+- Spotify login: the Web API has no endpoint for the full listening history. The account data export is
+  the only complete source.
+- iTunes Search API for missing genres: its terms do not clearly cover this use.
+- Uploading the export to a server.
+
+## Stack
+
+- Vite, React 18 and TypeScript. The build is static files, with no backend and no secrets.
+- zustand for the tool's state.
+- A Web Worker (`src/workers/parseWorker.ts`) parses exports, so the page stays responsive.
+- Tailwind CSS v4 for the shared controls, plain CSS for the charts.
+- Charts are hand-written: WebGL for the exhibition, SVG and HTML for the tool. There is no chart
+  library.
+- The world map shapes are in `src/data/worldData.ts`, generated from Natural Earth 110m by
+  `scripts/gen-world.mjs`. The map needs no map service.
+- Plus Jakarta Sans is embedded in `src/fonts.css` (OFL license), so there is no font request.
+- Vitest and Testing Library for tests.
 
 ## Styling conventions
 
-Reusable controls are **shared primitives** in `src/ui/primitives.tsx`, styled with
-Tailwind utility classes. Views compose these instead of assembling class strings:
+Shared controls live in `src/ui/primitives.tsx`: `Button`, `Chip`, `Tab`, `Kicker`, `Card`, `CardAside`,
+`Section`, `Checkbox` and `FileInput`. Use them instead of building class strings in a view. When you
+change one, extend `src/test/primitives.test.tsx`.
 
-- `Button` (`primary` default, `ghost` variant), `Chip` (filter toggle, `aria-pressed`),
-  `Tab` (side-nav tab, `aria-pressed`), `Kicker` (small label), `Card` + `CardAside`
-  (titled block; `aside` renders raw so it can hold text via `CardAside` or a control),
-  `Section` (titled group under a rule), `Checkbox`, `FileInput` (visually hidden file picker + trigger).
-- Behavior is covered by `src/test/primitives.test.tsx`; extend those tests when a
-  primitive changes.
+The CSS is in `src/styles/`:
 
-CSS is organized under `src/styles/`:
+- `tokens.css`: every color, for light and dark. An `@theme inline` block makes the base ones available as
+  Tailwind utilities.
+- `base.css`: document base.
+- `components.css`: the tool's own CSS (shell, charts, animations).
+- `exhibit.css`: the exhibition.
 
-- `tokens.css` - every color, for light and dark (`prefers-color-scheme`): `--paper`, `--ink`,
-  `--rule`, `--signal` (the one accent), `--cobalt`, and the categorical slots `--c1` to `--c8` with
-  `--other`. An `@theme inline` block exposes the base ones as Tailwind utilities.
-- `base.css` - document base.
-- `components.css` - the tool's bespoke CSS (shell, charts, animations). New shared patterns belong
-  in `primitives.tsx` as utilities, not here.
-- `exhibit.css` - the exhibition.
+When you edit styles:
 
-Color for artists and genres comes from `src/ui/theme.ts`, which hands out the categorical slots in a
-fixed order; anything past them is gray. Color is never the only sign: bands, bars and lines are named.
-
-Conventions when editing styles:
-
-- Use theme-token utilities (`bg-ink`, `text-ink-2`, `accent-signal`, ...) rather than
-  raw hex. Add a token to `tokens.css` first, for both schemes, when a value is genuinely new.
-- Caller overrides on primitives go through the `className` prop; add a trailing `!`
-  (Tailwind v4 important) when an override must beat a base utility in the same group.
-- `Card` plays the `tj-rise` entrance animation by default;
-  pass `animated={false}` to opt out.
-- Never glue a class token to a template interpolation (`py-[18px]${...}`): the
-  Tailwind scanner splits on whitespace and silently drops such tokens.
-  `src/test/generatedCss.test.ts` compiles the real entry CSS and scans the real
-  sources to catch omissions, so extend its sentinel list when a primitive adds
-  a load-bearing utility.
-- Breakpoints: 860px (the story stacks its chart above the text) and 640px (`max-sm:`, the side
-  navigation becomes a top bar).
+- Use token utilities (`bg-ink`, `text-ink-2`, `accent-signal`) instead of raw hex. If a value is new, add
+  it to `tokens.css` for both schemes first.
+- Take artist and genre colors from `src/ui/theme.ts`. Names past the last color are gray. Color is
+  never the only sign, so name every band, bar and line.
+- Override a primitive through `className`. Add a trailing `!` when the override must beat a base
+  utility of the same group.
+- `Card` plays an entrance animation. Pass `animated={false}` to turn it off.
+- Never attach a class to a template interpolation (`py-[18px]${...}`). The Tailwind scanner drops it
+  without a warning. `src/test/generatedCss.test.ts` checks for this, so add new important utilities to its
+  list.
+- The tool's breakpoints are 860px (the story chart moves above the text) and 640px (the side navigation
+  becomes a top bar). The exhibition has its own in `exhibit.css`.
 
 ## Development
 
-Requires Node.js 22 (20.19 or newer works; the minimum is declared as `engines` in `package.json`, which npm checks with a warning).
+You need Node.js 22 (22.22.2 or newer). The test tools do not support older versions.
 
 ```sh
 npm install
-npm run dev        # local dev server
-npm test           # vitest run
-npm run build      # type-check + production build to dist/
-npm run preview    # serve the production build
-npm run lint       # eslint (flat config, zero warnings allowed in CI)
-npm run format     # prettier write
-npm run format:check  # prettier check (CI)
+npm run dev                 # local dev server
+npm test                    # unit and component tests
+npm run lint                # eslint
+npm run format              # prettier, write
+npm run format:check        # prettier, check only (CI)
+npm run build               # type-check and production build to dist/
+npm run preview             # serve the production build
+npm run build:exhibit-data  # rebuild the exhibition's dataset
 ```
 
-`vite.preview.config.ts` is an extra config that bundles the app into a single
-self-contained `dist/index.html` (used for review/demo links); the shipped build remains
-the standard multi-asset output of `npm run build`.
+## Deployment
 
-## Repo notes
-
-- The legacy static demo lives in `demo/` (branch `demo/interactive-music-taste`, PR #1).
-- `playlist_fadel.xlsx` (2019 playlist snapshot) has no timestamps; it is archived in the
-  repo and intentionally not part of the interactive app, which needs dated history.
-- The original analysis notebooks are untouched.
+`.github/workflows/deploy.yml` publishes `dist/` to
+[GitHub Pages](https://fadhilmch.github.io/spotify-taste-journey/) after a push to `master` that changes
+`app/`, or by a manual run. The base path in `vite.config.ts` is relative (`./`), so the same build works
+under any path. To deploy a fork, set the Pages source to "GitHub Actions" in the repository settings.
