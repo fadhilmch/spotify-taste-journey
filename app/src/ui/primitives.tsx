@@ -55,15 +55,7 @@ export function Tab({
   return <button type={type} className={cls} aria-pressed={on} {...rest} />;
 }
 
-export function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 text-[13px] font-bold text-signal">{children}</p>;
-}
-
 const RISE = 'animate-[tj-rise_.28s_ease-out_both]';
-
-export function CardAside({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 text-[13px] font-semibold text-ink-2">{children}</p>;
-}
 
 export function Card({
   id,

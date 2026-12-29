@@ -1,18 +1,11 @@
 # Taste Journey (app/)
 
-A static site with two screens:
-
-- The exhibition (`/`, the default): a story drawn from one listening history. The code is in
-  `src/exhibit/`.
-- The tool (`/#tool`): explore your own Spotify export, or a demo. The code is in `src/Tool.tsx`,
-  `src/ui/` and `src/data/`.
-
-`src/App.tsx` picks the screen from the URL hash and loads only that one. Both can be linked, and the
-browser's back button works.
+A static site where you explore your own Spotify export, or a demo. `src/App.tsx` is the shell with the
+menu, `src/ui/` has the pages, `src/dots/` draws the plays and `src/data/` reads the export.
 
 ## The dots
 
-One dot is one play, on both screens. The dots are WebGL2 points, with a plain canvas when WebGL is
+One dot is one play. The dots are WebGL2 points, with a plain canvas when WebGL is
 missing. The axes and labels are SVG and HTML.
 
 | File in `src/dots/` | What it does                                                      |
@@ -31,15 +24,9 @@ To add an arrangement, write a function in `layouts.ts` that gives every play a 
 `ARRANGE`, and give it a question in `src/ui/ExploreView.tsx`. The tests in `src/test/layouts.test.ts`
 then run it on histories from 1 to 300,000 plays.
 
-## The exhibition
-
-`src/exhibit/` holds the page, its text (`captions.ts`) and the loader for its dataset. The dataset is
-`public/exhibit/plays.bin` and `meta.json`: the time, duration and artist of each play.
-`npm run build:exhibit-data` rebuilds both from `../data/streaming-history/`.
-
 ## The tool
 
-It opens with two choices, a demo or your export:
+The first screen shows the demo as moving dots next to the import. There are two sources:
 
 - Demo: invented artists and plays in the shape of a real export, always labeled as demo data.
 - Your export: the ZIP from Spotify, or its streaming history JSON files. The files are read in your
@@ -77,8 +64,7 @@ The word lists and the matching rules are in `src/data/cleanup.ts`.
 ### Time zones
 
 An export stores UTC and no time zone. The tool reads every hour, day, month and year in one zone: the
-browser's, unless you pick another. The demo starts in UTC. The conversion is in `src/data/zone.ts`. The
-exhibition always uses UTC.
+browser's, unless you pick another. The demo starts in UTC. The conversion is in `src/data/zone.ts`.
 
 ## Privacy
 
@@ -134,8 +120,7 @@ GET /ws/2/artist/?query=artist:"<name>"&fmt=json&limit=5
 
 ## Styling conventions
 
-Shared controls live in `src/ui/primitives.tsx`: `Button`, `Chip`, `Tab`, `Kicker`, `Card`, `CardAside`,
-`Section`, `Checkbox` and `FileInput`. Use them instead of building class strings in a view. When you
+Shared controls live in `src/ui/primitives.tsx`: `Button`, `Chip`, `Tab`, `Card`, `Section`, `Checkbox` and `FileInput`. Use them instead of building class strings in a view. When you
 change one, extend `src/test/primitives.test.tsx`.
 
 The CSS is in `src/styles/`:
@@ -144,7 +129,7 @@ The CSS is in `src/styles/`:
   Tailwind utilities.
 - `base.css`: document base.
 - `components.css`: the tool's own CSS (shell, charts, animations).
-- `dots.css`: the dots and the scrolling story, on both screens.
+- `dots.css`: the dots and the scrolling story.
 
 When you edit styles:
 
@@ -174,7 +159,6 @@ npm run format              # prettier, write
 npm run format:check        # prettier, check only (CI)
 npm run build               # type-check and production build to dist/
 npm run preview             # serve the production build
-npm run build:exhibit-data  # rebuild the exhibition's dataset
 ```
 
 ## Deployment

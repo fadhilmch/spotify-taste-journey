@@ -53,11 +53,6 @@ export function countryForAlpha2(alpha2: string | null | undefined): CountryShap
   return worldShapes().byNumeric.get(info.id) ?? null;
 }
 
-/** English display name for an ISO alpha-2 code, or the raw code when unknown. */
-export function countryName(alpha2: string): string {
-  return COUNTRY_INFO[alpha2.toUpperCase()]?.name ?? alpha2.toUpperCase();
-}
-
 /** Land without Antarctica (ISO 010), which holds no artists and takes a fifth of the height. */
 export const WORLD_LAND = worldShapes().shapes.filter((s) => s.id !== '010');
 /** Height of the map without it. */

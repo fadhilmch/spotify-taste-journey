@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Button, Card, CardAside, Checkbox, Chip, FileInput, Kicker, Section, Tab } from '../ui/primitives';
+import { Button, Card, Checkbox, Chip, FileInput, Section, Tab } from '../ui/primitives';
 
 describe('Button', () => {
   it('defaults to the primary treatment and fires onClick', async () => {
@@ -68,17 +68,10 @@ describe('Tab', () => {
   });
 });
 
-describe('Kicker', () => {
-  it('renders the small label', () => {
-    render(<Kicker>Your year in listening</Kicker>);
-    expect(screen.getByText('Your year in listening')).toHaveClass('text-signal');
-  });
-});
-
 describe('Card', () => {
   it('renders the titled panel with a labelled section and entrance animation', () => {
     render(
-      <Card id="stats-h" title="Stats" aside={<CardAside>4 weeks</CardAside>}>
+      <Card id="stats-h" title="Stats" aside="4 weeks">
         <p>body</p>
       </Card>,
     );
@@ -86,7 +79,7 @@ describe('Card', () => {
     expect(section).toHaveAttribute('aria-labelledby', 'stats-h');
     expect(section).toHaveClass('border-t-2', 'py-[18px]', 'animate-[tj-rise_.28s_ease-out_both]');
     expect(screen.getByRole('heading', { level: 3, name: 'Stats' })).toHaveAttribute('id', 'stats-h');
-    expect(screen.getByText('4 weeks')).toHaveClass('text-ink-2');
+    expect(screen.getByText('4 weeks')).toBeInTheDocument();
   });
 
   it('renders non-text aside content raw, so controls stay interactive', async () => {

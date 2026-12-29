@@ -1,21 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import Tool from '../Tool';
 import { useAppStore } from '../state/store';
 import { event } from './histories';
 
 const openDemo = async () => {
   const user = userEvent.setup();
-  render(<Tool onClose={() => {}} />);
+  render(<App />);
   await user.click(screen.getByRole('button', { name: 'Open the demo' }));
   const go = (name: string | RegExp) => user.click(screen.getByRole('button', { name }));
   return { user, go };
 };
 const look = () => useAppStore.getState().look;
 
-describe('Tool', () => {
+describe('App', () => {
   beforeEach(() => useAppStore.getState().reset());
 
   it('opens the demo as one story that leads to Explore', async () => {
@@ -77,7 +76,7 @@ describe('Tool', () => {
     );
     useAppStore.setState({ source: 'export', events: plays, view: 'repeats' });
     const user = userEvent.setup();
-    render(<Tool onClose={() => {}} />);
+    render(<App />);
     await user.click(screen.getByRole('button', { name: /^Ben song/ }));
     await user.click(screen.getByRole('button', { name: 'Demo data' }));
     expect(document.body).not.toHaveTextContent(/Ben|undefined|NaN/);
@@ -162,7 +161,7 @@ describe('Tool', () => {
 
   it('shows the import guide from the empty state and the nav', async () => {
     const user = userEvent.setup();
-    render(<Tool onClose={() => {}} />);
+    render(<App />);
     await user.click(screen.getByRole('button', { name: 'How to get your Spotify export' }));
     expect(screen.getByText('Bring your listening history')).toBeInTheDocument();
     expect(screen.getByText('Pick Extended streaming history')).toBeInTheDocument();
@@ -175,21 +174,45 @@ describe('Tool', () => {
   });
 });
 
-describe('App screens', () => {
-  it('opens the exhibition by default and links the tool by hash, both ways', async () => {
-    const user = userEvent.setup();
-    window.location.hash = '';
-    render(<App />);
-    await user.click((await screen.findAllByRole('button', { name: /your own|tool|export/i }))[0]);
-    expect(window.location.hash).toBe('#tool');
-    await user.click(await screen.findByRole('button', { name: /Back to the exhibition/ }));
-    expect(window.location.hash).toBe('');
-    expect(screen.queryByRole('button', { name: /Back to the exhibition/ })).toBeNull();
+describe('First screen', () => {
+  beforeEach(() => {
+    useAppStore.getState().reset();
+    useAppStore.getState().setView('story');
   });
-  it('opens straight in the tool from a link', async () => {
+
+  it('shows the import, a moving demo and the way to pause it', async () => {
+    const user = userEvent.setup();
+    // Old links to the tool carry this hash and must keep working.
     window.location.hash = '#tool';
     render(<App />);
-    expect(await screen.findByRole('button', { name: /Back to the exhibition/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import your export' })).toBeInTheDocument();
+    expect(await screen.findByText(/invented plays/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Artists' }));
+    expect(screen.getByRole('button', { name: 'Artists' })).toHaveAttribute('aria-pressed', 'true');
     window.location.hash = '';
+  });
+
+  it('stands still for people who ask for less motion', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    render(<App />);
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('waits while its tab is hidden', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const every = vi.spyOn(window, 'setInterval');
+    render(<App />);
+    await screen.findByText(/invented plays/);
+    const [step] = every.mock.calls.find(([, ms]) => ms === 5200)!;
+    const on = () => screen.getByRole('button', { name: 'Date and hour' }).getAttribute('aria-pressed');
+    act(() => (step as () => void)());
+    expect(on()).toBe('true');
+    hidden.mockReturnValue(false);
+    act(() => (step as () => void)());
+    expect(on()).toBe('false');
+    vi.restoreAllMocks();
   });
 });
